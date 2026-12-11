@@ -1,0 +1,47 @@
+{
+  "source": {
+    "owner": "nassibehgolizadeh",
+    "repo": "Test_Project_2025",
+    "ref": "main",
+    "path": "ProjectFiles",
+    "ext": ".isc"
+  },
+  "fetchedAt": "2026-12-11T10:56:20.831Z",
+  "files": [
+    {
+      "name": "b1.isc",
+      "size": 1431,
+      "sha": "26321f12a1c1d59ec6dafbd89e8f720da6326960"
+    },
+    {
+      "name": "majority.isc",
+      "size": 1299,
+      "sha": "ff66603a1b22c796f4aba35036c7e267b9025ebf"
+    },
+    {
+      "name": "newapla2.isc",
+      "size": 1730,
+      "sha": "f5c2ec81036caf31b468d2eace0a7bea97bde862"
+    },
+    {
+      "name": "newbyte.isc",
+      "size": 1689,
+      "sha": "1c49748e77f898d18f6a6fd90659b17fa5766c7e"
+    },
+    {
+      "name": "newtag.isc",
+      "size": 1748,
+      "sha": "11f9ef9266787c730e94ebda690c79960f6c13f7"
+    },
+    {
+      "name": "newtpla1.isc",
+      "size": 1830,
+      "sha": "0015961a23ff3d3321450749bc4618d7d279906f"
+    },
+    {
+      "name": "t.isc",
+      "size": 1099,
+      "sha": "e9559aad83e8527b2c63c409e258b3d467e049f5"
+    }
+  ]
+}
