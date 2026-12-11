@@ -26,6 +26,8 @@ export class WorkerClient {
     this.pending = new Map();
     this.seq = 0;
     this.dead = false;
+    /** False until the worker has answered once: a crash before that means it cannot start. */
+    this.replied = false;
     this.onCrash = onCrash;
     this.worker.onmessage = (e) => this.#onMessage(e.data);
     this.worker.onerror = (e) => {
@@ -72,6 +74,7 @@ export class WorkerClient {
   }
 
   #onMessage(msg) {
+    this.replied = true;
     const entry = msg && this.pending.get(msg.id);
     if (!entry) return;
     if (msg.type === 'progress') {
@@ -93,6 +96,11 @@ export class WorkerClient {
   #crash(error) {
     if (this.dead) return;
     this.dead = true;
+    if (!this.replied && !this.inline) {
+      // The worker never started (e.g. module workers blocked on file://): use the main thread.
+      error.startup = true;
+      forceInline = true;
+    }
     try {
       this.worker.terminate();
     } catch {
@@ -118,6 +126,16 @@ function spawn(onCrash) {
     }
   }
   return new WorkerClient(createInlineWorker, { onCrash });
+}
+
+/** Runs `fn` again once if the worker it used could not start (the retry runs on the main thread). */
+async function retryOnStartupFailure(fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e?.code === ERR.CRASH && e.startup) return fn();
+    throw e;
+  }
 }
 
 /**
@@ -155,9 +173,11 @@ export class SimSession {
   }
 
   #onActiveCrash(error) {
-    this.crashes = [...this.crashes.filter((t) => Date.now() - t < 10_000), Date.now()];
     this.active = null;
     this.registered.clear();
+    // A worker that could not start is replaced silently by the main-thread fallback.
+    if (error.startup) return;
+    this.crashes = [...this.crashes.filter((t) => Date.now() - t < 10_000), Date.now()];
     this.generation++;
     this.#emit('crash', { error, generation: this.generation, repeated: this.crashes.length >= 3 });
   }
@@ -167,7 +187,11 @@ export class SimSession {
   }
 
   /** Parses a circuit in the active worker. @param {SlotInput} input */
-  async parseCircuit(input) {
+  parseCircuit(input) {
+    return retryOnStartupFailure(() => this.#parseCircuitOnce(input));
+  }
+
+  async #parseCircuitOnce(input) {
     const client = this.#activeClient();
     const res = await client.request('parseCircuit', {
       key: input.key,
@@ -180,7 +204,11 @@ export class SimSession {
   }
 
   /** @param {SlotInput} input @param {SlotInput} circuit */
-  async parseStimulus(input, circuit) {
+  parseStimulus(input, circuit) {
+    return retryOnStartupFailure(() => this.#parseStimulusOnce(input, circuit));
+  }
+
+  async #parseStimulusOnce(input, circuit) {
     await this.ensureCircuit(circuit);
     const res = await this.#activeClient().request('parseStimulus', {
       key: input.key,
@@ -202,23 +230,27 @@ export class SimSession {
     if (!res.ok) throw new SimError(ERR.UNKNOWN_CIRCUIT, 'The circuit has errors.');
   }
 
-  async generate(circuit, opts) {
-    await this.ensureCircuit(circuit);
-    return this.#activeClient().request('generateStimulus', { circuitKey: circuit.key, ...opts });
+  generate(circuit, opts) {
+    return retryOnStartupFailure(async () => {
+      await this.ensureCircuit(circuit);
+      return this.#activeClient().request('generateStimulus', { circuitKey: circuit.key, ...opts });
+    });
   }
 
-  async circuitStats(circuit, delays, poOverrides) {
-    await this.ensureCircuit(circuit);
-    return this.#activeClient().request('circuitStats', {
-      circuitKey: circuit.key,
-      delays,
-      poOverrides,
+  circuitStats(circuit, delays, poOverrides) {
+    return retryOnStartupFailure(async () => {
+      await this.ensureCircuit(circuit);
+      return this.#activeClient().request('circuitStats', {
+        circuitKey: circuit.key,
+        delays,
+        poOverrides,
+      });
     });
   }
 
   /** Requests against the active worker's results (rows, waveforms, exports). */
   request(type, payload, opts) {
-    return this.#activeClient().request(type, payload, opts);
+    return retryOnStartupFailure(() => this.#activeClient().request(type, payload, opts));
   }
 
   get running() {
@@ -230,7 +262,11 @@ export class SimSession {
    * @param {{ circuit: SlotInput, stimulus: SlotInput, runKey: string, mode: string, options: object }} p
    * @param {(p: object) => void} [onProgress]
    */
-  async startRun({ circuit, stimulus, runKey, mode, options }, onProgress) {
+  startRun(params, onProgress) {
+    return retryOnStartupFailure(() => this.#startRunOnce(params, onProgress));
+  }
+
+  async #startRunOnce({ circuit, stimulus, runKey, mode, options }, onProgress) {
     this.cancelRun();
     const runner = spawn(() => {});
     this.runner = runner;
@@ -287,13 +323,15 @@ export class SimSession {
    * Runs a heavy one-off job (report pack, batch) in its own disposable worker.
    * @param {(client: WorkerClient) => Promise<any>} job
    */
-  async withDisposableWorker(job) {
-    const client = spawn(() => {});
-    try {
-      return await job(client);
-    } finally {
-      client.terminate(ERR.REPLACED, 'Done.');
-    }
+  withDisposableWorker(job) {
+    return retryOnStartupFailure(async () => {
+      const client = spawn(() => {});
+      try {
+        return await job(client);
+      } finally {
+        client.terminate(ERR.REPLACED, 'Done.');
+      }
+    });
   }
 }
 

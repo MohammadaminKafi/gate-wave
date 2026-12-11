@@ -105,3 +105,32 @@ test('waveform viewer draws and exports an SVG', async ({ page }) => {
   expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
   expect(svg).toContain('t / t_spaced.vec');
 });
+
+test('waveform viewer: two-finger pinch zooms around the fingers', async ({ page }) => {
+  await openHash(page, '#/simulate?sample=t&stimulus=pdf-spaced&mode=both&run=1&tab=waves');
+  const canvas = page.getByRole('img', { name: /Timing diagram/ });
+  await expect(canvas).toBeVisible();
+  await expect(page.getByText('t = 0.0 … 16.0')).toBeVisible();
+  await canvas.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const fire = (type, id, x) =>
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: id,
+          clientX: r.left + x,
+          clientY: r.top + 60,
+          bubbles: true,
+          pointerType: 'touch',
+          isPrimary: id === 1,
+        }),
+      );
+    fire('pointerdown', 1, 400);
+    fire('pointerdown', 2, 600);
+    fire('pointermove', 2, 800); // fingers spread: zoom in
+    fire('pointerup', 2, 800);
+    fire('pointerup', 1, 400);
+  });
+  const label = await page.getByText(/^t = [\d.]+ … [\d.]+$/).textContent();
+  const [, a, b] = label.match(/t = ([\d.]+) … ([\d.]+)/).map(Number);
+  expect(b - a).toBeLessThan(16 * 0.6);
+});

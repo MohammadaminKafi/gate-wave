@@ -103,7 +103,7 @@ export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
         <RouterLink
           to={openHref}
           className="button button--primary button--sm"
-          aria-label={`Open ${file.name} in the simulator`}
+          aria-label={`Open in simulator: ${file.name}`}
         >
           Open in simulator
         </RouterLink>

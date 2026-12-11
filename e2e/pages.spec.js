@@ -21,7 +21,7 @@ test('samples offline: the bundled snapshot serves all 7 course files', async ({
     await expect(page.getByTestId(`sample-${f.name}`)).toContainText('Snapshot');
   }
   await expect(page.getByTestId('sample-b1.isc')).toContainText('16');
-  await page.getByRole('link', { name: 'Open b1.isc in the simulator' }).click();
+  await page.getByRole('link', { name: 'Open in simulator: b1.isc' }).click();
   await expect(page.getByTestId('slot-circuit')).toContainText('b1.isc');
   await expect(page.getByTestId('slot-circuit')).toContainText('Valid · 6 warnings');
 });

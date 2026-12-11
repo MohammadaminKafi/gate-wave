@@ -5,7 +5,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { ValueBadge } from '../common/ValueBadge.jsx';
 import Pager from './Pager.jsx';
 
-const PAGE = 100;
+const PAGE = 25;
 /** Above this many POs the tables show one compact "PO vector" column instead of a column each. */
 const PO_COLUMNS_MAX = 16;
 const chars = (values) => Array.from(values, (v) => '01UZ'[v]).join('');

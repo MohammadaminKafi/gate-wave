@@ -26,6 +26,19 @@ jobs:
       - run: npm run build
       - run: npm run size
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-results, path: test-results, retention-days: 7 }
+
   deploy:
     needs: test
     # Skipped while the repository is private (before the submission deadline, spec §14.3)

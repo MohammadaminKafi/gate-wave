@@ -77,7 +77,8 @@ export default defineConfig(({ mode }) => {
     },
     server: { host: '0.0.0.0', port: PORT, strictPort: true, allowedHosts },
     preview: { host: '0.0.0.0', port: PORT, strictPort: true, allowedHosts },
-    worker: { format: 'es' },
+    // Classic worker in the single-file build: module workers from Blob URLs fail on file://.
+    worker: { format: single ? 'iife' : 'es' },
     build: {
       target: 'es2022',
       sourcemap: process.env.SOURCEMAP === 'true',

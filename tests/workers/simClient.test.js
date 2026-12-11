@@ -159,3 +159,30 @@ describe('SimSession', () => {
     expect(again.ok).toBe(true);
   });
 });
+
+describe('startup failure', () => {
+  test('a worker that cannot start is replaced by the main-thread fallback', async () => {
+    class DeadWorker {
+      postMessage() {
+        setTimeout(() => this.onerror?.({ message: 'blocked', preventDefault() {} }), 0);
+      }
+      terminate() {}
+    }
+    setWorkerFactory(() => new DeadWorker());
+    const session = new SimSession();
+    const events = [];
+    session.on((e) => events.push(e.type));
+    const res = await session.parseCircuit(circuit);
+    expect(res.ok).toBe(true);
+    expect(session.usesInlineFallback).toBe(true);
+    const { summary } = await session.startRun({
+      circuit,
+      stimulus: pdf,
+      runKey: 'r',
+      mode: 'both',
+      options: {},
+    });
+    expect(summary.delay.changes).toBe(31);
+    expect(events).not.toContain('crash');
+  });
+});

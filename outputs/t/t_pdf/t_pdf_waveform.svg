@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="264" viewBox="0 0 1000 264" font-family="system-ui, sans-serif">
+<defs>
+<pattern id="h0" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#b45309" stroke-width="1.5"/></pattern>
+</defs>
+<rect x="0" y="0" width="1000" height="264" fill="#ffffff"/>
+<text x="8" y="15" font-size="13" fill="#1f2937" font-weight="600">t / t_pdf.vec (gate delay, transport)</text>
+<rect x="0" y="78" width="1000" height="30" fill="#f8fafc"/>
+<rect x="0" y="138" width="1000" height="30" fill="#f8fafc"/>
+<rect x="0" y="198" width="1000" height="30" fill="#f8fafc"/>
+<line x1="88" y1="42" x2="988" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="88" y1="38" x2="88" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="88" y1="42" x2="88" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="88" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">0</text>
+<line x1="216.57" y1="38" x2="216.57" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="216.57" y1="42" x2="216.57" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="216.57" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">1</text>
+<line x1="345.14" y1="38" x2="345.14" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="345.14" y1="42" x2="345.14" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="345.14" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">2</text>
+<line x1="473.71" y1="38" x2="473.71" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="473.71" y1="42" x2="473.71" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="473.71" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">3</text>
+<line x1="602.29" y1="38" x2="602.29" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="602.29" y1="42" x2="602.29" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="602.29" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">4</text>
+<line x1="730.86" y1="38" x2="730.86" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="730.86" y1="42" x2="730.86" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="730.86" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">5</text>
+<line x1="859.43" y1="38" x2="859.43" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="859.43" y1="42" x2="859.43" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="859.43" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">6</text>
+<line x1="988" y1="38" x2="988" y2="42" stroke="#9ca3af" stroke-width="1"/>
+<line x1="988" y1="42" x2="988" y2="260" stroke="#e5e7eb" stroke-width="1"/>
+<text x="988" y="35" font-size="11" fill="#6b7280" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">7</text>
+<line x1="88" y1="42" x2="88" y2="260" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="216.57" y1="42" x2="216.57" y2="260" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="8" y="67" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">1</text>
+<text x="82" y="67" font-size="10" fill="#6b7280" text-anchor="end">PI</text>
+<line x1="88" y1="71" x2="216.57" y2="71" stroke="#2563eb" stroke-width="2"/>
+<line x1="216.57" y1="55" x2="216.57" y2="71" stroke="#1f2937" stroke-width="1"/>
+<line x1="216.57" y1="55" x2="988" y2="55" stroke="#15803d" stroke-width="2"/>
+<text x="8" y="97" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">2</text>
+<text x="82" y="97" font-size="10" fill="#6b7280" text-anchor="end">PI</text>
+<line x1="88" y1="85" x2="216.57" y2="85" stroke="#15803d" stroke-width="2"/>
+<line x1="216.57" y1="85" x2="216.57" y2="101" stroke="#1f2937" stroke-width="1"/>
+<line x1="216.57" y1="101" x2="988" y2="101" stroke="#2563eb" stroke-width="2"/>
+<text x="8" y="127" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">3</text>
+<text x="82" y="127" font-size="10" fill="#6b7280" text-anchor="end">PI</text>
+<line x1="88" y1="115" x2="216.57" y2="115" stroke="#15803d" stroke-width="2"/>
+<line x1="216.57" y1="115" x2="216.57" y2="131" stroke="#1f2937" stroke-width="1"/>
+<line x1="216.57" y1="131" x2="988" y2="131" stroke="#2563eb" stroke-width="2"/>
+<text x="8" y="157" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">4</text>
+<text x="82" y="157" font-size="10" fill="#6b7280" text-anchor="end">PI</text>
+<line x1="88" y1="161" x2="216.57" y2="161" stroke="#2563eb" stroke-width="2"/>
+<line x1="216.57" y1="145" x2="216.57" y2="161" stroke="#1f2937" stroke-width="1"/>
+<line x1="216.57" y1="145" x2="988" y2="145" stroke="#15803d" stroke-width="2"/>
+<text x="8" y="187" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">5</text>
+<text x="82" y="187" font-size="10" fill="#6b7280" text-anchor="end">PI</text>
+<line x1="88" y1="175" x2="216.57" y2="175" stroke="#15803d" stroke-width="2"/>
+<line x1="216.57" y1="175" x2="216.57" y2="191" stroke="#1f2937" stroke-width="1"/>
+<line x1="216.57" y1="191" x2="988" y2="191" stroke="#2563eb" stroke-width="2"/>
+<text x="8" y="217" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">11</text>
+<text x="82" y="217" font-size="10" fill="#6b7280" text-anchor="end">PO</text>
+<rect x="88" y="205" width="642.86" height="16" fill="url(#h0)" stroke="#b45309"/>
+<line x1="730.86" y1="205" x2="730.86" y2="221" stroke="#1f2937" stroke-width="1"/>
+<line x1="730.86" y1="221" x2="988" y2="221" stroke="#2563eb" stroke-width="2"/>
+<text x="8" y="247" font-size="12" fill="#1f2937" font-family="ui-monospace, Menlo, Consolas, monospace">13</text>
+<text x="82" y="247" font-size="10" fill="#6b7280" text-anchor="end">PO</text>
+<rect x="88" y="235" width="642.86" height="16" fill="url(#h0)" stroke="#b45309"/>
+<line x1="730.86" y1="235" x2="730.86" y2="251" stroke="#1f2937" stroke-width="1"/>
+<line x1="730.86" y1="251" x2="988" y2="251" stroke="#2563eb" stroke-width="2"/>
+</svg>

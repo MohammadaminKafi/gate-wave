@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: `npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,
+        command: `npx vite build --outDir dist-e2e && npx vite build --mode single && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,
         env: { BASE_PATH: BASE },
         url: `http://127.0.0.1:${PORT}${BASE}`,
         reuseExistingServer: false,

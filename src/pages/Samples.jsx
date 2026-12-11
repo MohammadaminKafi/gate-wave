@@ -10,6 +10,8 @@ import SourcePreviewModal from '../components/samples/SourcePreviewModal.jsx';
 import BatchRun from '../components/samples/BatchRun.jsx';
 import { IconRefresh } from '../components/common/icons.jsx';
 
+let lastFallbackToast = -1;
+
 const SORTS = [
   ['name', 'Name'],
   ['size', 'Size'],
@@ -66,7 +68,9 @@ export default function Samples() {
     const res = await loadAll(refreshes > 0);
     const fallback =
       res.files.some((f) => f.origin === 'snapshot') || res.listing.origin === 'snapshot';
-    if (fallback) {
+    // Once per refresh (React StrictMode runs this loader twice in development).
+    if (fallback && lastFallbackToast !== refreshes) {
+      lastFallbackToast = refreshes;
       const id = toast.warning('GitHub is unreachable', {
         description: 'Showing the copies bundled with GateWave.',
         timeout: 8000,

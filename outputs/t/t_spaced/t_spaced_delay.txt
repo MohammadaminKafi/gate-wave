@@ -1,0 +1,48 @@
+GateWave gate-delay report (transport delay)
+circuit  : t  (5 PI, 2 PO, 8 gates, 3 stems / 6 branches)
+stimulus : t_spaced.vec  (2 vectors, times 0 10)
+delays : NOT/INV=1  BUF/AND/NAND/OR/NOR=2  XOR/XNOR=3
+time  net   old -> new
+0     1     U -> 0
+0     2     U -> 1
+0     2_1   U -> 1
+0     2_2   U -> 1
+0     3     U -> 1
+0     3_1   U -> 1
+0     3_2   U -> 1
+0     4     U -> 0
+0     5     U -> 1
+1     6     U -> 0
+1     7     U -> 1
+2     9     U -> 0
+2     12    U -> 1
+3     8     U -> 1
+3     8_1   U -> 1
+3     8_2   U -> 1
+5     10    U -> 1
+5     13    U -> 1
+7     11    U -> 1
+10    1     0 -> 1
+10    2     1 -> 0
+10    2_1   1 -> 0
+10    2_2   1 -> 0
+10    3     1 -> 0
+10    3_1   1 -> 0
+10    3_2   1 -> 0
+10    4     0 -> 1
+10    5     1 -> 0
+11    6     0 -> 1
+11    7     1 -> 0
+12    10    1 -> 0
+12    12    1 -> 0
+14    11    1 -> 0
+14    13    1 -> 0
+settled at t=14   changes=34
+final    : 1=1  2=0  2_1=0  2_2=0  3=0  3_1=0  3_2=0  4=1  5=0  6=1
+           7=0  8=1  8_1=1  8_2=1  9=0  10=0  11=0  12=0  13=0
+PO final : 11=0  13=0
+
+settle report (one row per input vector)
+vector  time  input  last change  status   PO at end of window
+1       0     10110  7            settled  11=1  13=1
+2       10    01001  14           settled  11=0  13=0

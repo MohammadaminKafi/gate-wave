@@ -6,6 +6,27 @@
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
+/* WCAG AA contrast (spec §12): HeroUI's default accent is too light for white button text and
+   its muted grey too light on the page background, so both are adjusted per theme. */
+:root,
+.light,
+[data-theme='light'] {
+  --accent: oklch(0.5 0.19 262);
+  --accent-foreground: oklch(0.99 0 0);
+  --muted: oklch(0.46 0.012 260);
+  --danger: oklch(0.52 0.2 25);
+  --danger-foreground: oklch(0.99 0 0);
+}
+
+.dark,
+[data-theme='dark'] {
+  --accent: oklch(0.74 0.14 250);
+  --accent-foreground: oklch(0.18 0.03 260);
+  --muted: oklch(0.74 0.01 260);
+  --danger: oklch(0.72 0.16 22);
+  --danger-foreground: oklch(0.18 0.03 20);
+}
+
 /* Logic-value colours (always shown together with the symbol 0 / 1 / U / Z). */
 :root {
   --gw-v0: oklch(0.5 0.13 255);

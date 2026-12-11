@@ -165,13 +165,46 @@ export default function WaveformViewer({ result, netTable }) {
     return () => canvas.removeEventListener('wheel', onWheel);
   });
 
+  // Active pointers: one drags (pan), two pinch (zoom around their midpoint).
+  const pointers = useRef(new Map());
+  const pinch = useRef(null);
   const onPointerDown = (e) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer already gone */
+    }
+    pointers.current.set(e.pointerId, e.clientX);
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const rect = e.currentTarget.getBoundingClientRect();
+      pinch.current = {
+        dist: Math.max(8, Math.abs(a - b)),
+        mid: timeAtX((a + b) / 2 - rect.left),
+        view,
+      };
+      drag.current = null;
+      return;
+    }
     drag.current = { x: e.clientX, view, moved: false };
+  };
+  const endPointer = (e) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
   };
   const onPointerMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, e.clientX);
+    if (pinch.current && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const p = pinch.current;
+      const factor = p.dist / Math.max(8, Math.abs(a - b));
+      const span = (p.view.t1 - p.view.t0) * factor;
+      const ratio = (p.mid - p.view.t0) / (p.view.t1 - p.view.t0);
+      setView(clampView(p.mid - ratio * span, p.mid + (1 - ratio) * span));
+      return;
+    }
     if (drag.current) {
       const dx = e.clientX - drag.current.x;
       if (Math.abs(dx) > 3) drag.current.moved = true;
@@ -183,8 +216,11 @@ export default function WaveformViewer({ result, netTable }) {
     if (!cursor?.pinned && x >= LAYOUT.labelWidth) setCursor({ t: timeAtX(x), pinned: false });
   };
   const onPointerUp = (e) => {
+    const wasPinch = !!pinch.current;
+    endPointer(e);
     const d = drag.current;
     drag.current = null;
+    if (wasPinch) return;
     if (d && !d.moved) {
       const rect = e.currentTarget.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -374,6 +410,10 @@ export default function WaveformViewer({ result, netTable }) {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
+          onPointerCancel={(e) => {
+            endPointer(e);
+            drag.current = null;
+          }}
           onPointerLeave={() => !cursor?.pinned && setCursor(null)}
           onKeyDown={onKeyDown}
           onDoubleClick={fit}

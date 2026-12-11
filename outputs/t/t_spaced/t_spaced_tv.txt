@@ -1,0 +1,14 @@
+GateWave true-value report
+circuit  : t  (5 PI, 2 PO, 8 gates, 3 stems / 6 branches)
+stimulus : t_spaced.vec  (2 vectors)
+pi order : 3 1 5 2 4
+
+vector 1  (time 0)  input 10110
+  1=0  2=1  2_1=1  2_2=1  3=1  3_1=1  3_2=1  4=0  5=1  6=0
+  7=1  8=1  8_1=1  8_2=1  9=0  10=1  11=1  12=1  13=1
+  PO: 11=1  13=1
+
+vector 2  (time 10)  input 01001
+  1=1  2=0  2_1=0  2_2=0  3=0  3_1=0  3_2=0  4=1  5=0  6=1
+  7=0  8=1  8_1=1  8_2=1  9=0  10=0  11=0  12=0  13=0
+  PO: 11=0  13=0
