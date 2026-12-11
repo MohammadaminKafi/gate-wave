@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+# Course benchmark files and fixtures must keep their exact bytes (CRLF, no final newline).
+tests/fixtures/** -text
+public/samples/** -text
+src/assets/extra-circuits/** -text
+
+*.png binary
+*.zip binary

@@ -1,0 +1,57 @@
+{
+  "name": "gate-wave",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GateWave — browser-based true-value and event-driven gate-delay simulator for .isc combinational circuits",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "sim": "node cli/gatewave.mjs",
+    "sync-samples": "node scripts/sync-samples.mjs",
+    "bench": "node scripts/bench.mjs",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test",
+    "check": "npm run lint && npm test && npm run build && npm run size"
+  },
+  "dependencies": {
+    "@heroui/react": "3.2.9",
+    "@heroui/styles": "3.2.9",
+    "@internationalized/date": "3.12.4",
+    "@tanstack/react-virtual": "3.14.34",
+    "fflate": "0.8.4",
+    "idb-keyval": "6.3.0",
+    "react": "19.3.1",
+    "react-aria": "3.54.0",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.4",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "fast-check": "4.11.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.2",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="GateWave: true-value and event-driven gate-delay simulation of .isc combinational circuits, entirely in your browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>GateWave — structural logic simulator</title>
+    <script>
+      // Apply the saved theme before first paint (HeroUI's useTheme only applies it after mount).
+      (function () {
+        try {
+          var t = localStorage.getItem('heroui-theme') || 'system';
+          var dark =
+            t === 'dark' ||
+            (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var r = document.documentElement;
+          r.classList.add(dark ? 'dark' : 'light');
+          r.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {
+          /* storage unavailable: keep the default light theme */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>GateWave needs JavaScript (it runs the simulator in your browser).</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

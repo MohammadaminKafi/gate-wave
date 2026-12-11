@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+@theme {
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+/* Logic-value colours (always shown together with the symbol 0 / 1 / U / Z). */
+:root {
+  --gw-v0: oklch(0.5 0.13 255);
+  --gw-v1: oklch(0.52 0.14 150);
+  --gw-vu: oklch(0.55 0.15 60);
+  --gw-vz: oklch(0.5 0.17 310);
+  --gw-v0-soft: oklch(0.94 0.03 255);
+  --gw-v1-soft: oklch(0.94 0.04 150);
+  --gw-vu-soft: oklch(0.95 0.05 80);
+  --gw-vz-soft: oklch(0.94 0.04 310);
+}
+
+.dark,
+[data-theme='dark'] {
+  --gw-v0: oklch(0.75 0.12 255);
+  --gw-v1: oklch(0.78 0.14 150);
+  --gw-vu: oklch(0.8 0.14 75);
+  --gw-vz: oklch(0.76 0.14 310);
+  --gw-v0-soft: oklch(0.3 0.05 255);
+  --gw-v1-soft: oklch(0.3 0.05 150);
+  --gw-vu-soft: oklch(0.32 0.06 70);
+  --gw-vz-soft: oklch(0.3 0.06 310);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
