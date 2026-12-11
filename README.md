@@ -161,7 +161,8 @@ src/pages/         Landing, Simulator, Samples, Help, NotFound
 src/components/    layout, inputs, simulator, results, samples, common
 src/state/         Zustand stores (simulator, settings) and actions
 src/services/      samples (GitHub → cache → snapshot), storage (IndexedDB), files
-src/help/          Help page content
+src/help/          Help page widgets (the text itself is in src/i18n/en.js)
+src/i18n/en.js     every user-facing string of the interface
 cli/gatewave.mjs   command-line tool
 scripts/           serve (production server), sync-samples, bench, gen-circuit, check-size
 deploy/            systemd unit and install script for the public server
