@@ -1,0 +1,20 @@
+*  Circuit: full_adder
+*  One-bit full adder built from XOR, XNOR, AND and OR gates.
+*  GateWave test circuit (not from the course repository), course dialect.
+*    4 = 1 XOR 2      5 = 4 XOR 3  (sum, PO)       9 = 4 XNOR 3  (inverted sum, PO)
+*    6 = 1 AND 2      7 = 4 AND 3  8 = 6 OR 7  (carry out, PO)
+    1     1gat inpt    1   2
+    2     2gat inpt    1   2
+    3     3gat inpt    1   3
+    4     4gat xor     2   3
+     1     2
+    5     5gat xor     2   0
+     4     3
+    6     6gat and     2   1
+     1     2
+    7     7gat and     2   1
+     4     3
+    8     8gat or      2   0
+     6     7
+    9     9gat xnor    2   0
+     4     3

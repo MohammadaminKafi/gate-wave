@@ -1,0 +1,25 @@
+*  Circuit: wide_gates
+*  Gates with three and four inputs, and every gate type GateWave supports.
+*  GateWave test circuit (not from the course repository), course dialect.
+    1     1gat inpt    1   5
+    2     2gat inpt    1   6
+    3     3gat inpt    1   6
+    4     4gat inpt    1   4
+    5     5gat and     4   1
+     1     2     3     4
+    6     6gat nand    3   1
+     1     2     3
+    7     7gat or      3   1
+     2     3     4
+    8     8gat nor     4   1
+     1     2     3     4
+    9     9gat xor     3   1
+     1     2     3
+   10    10gat xnor    4   1
+     1     2     3     4
+   11    11gat buff    1   0
+     5
+   12    12gat not     1   0
+     6
+   13    13gat and     4   0
+     7     8     9    10

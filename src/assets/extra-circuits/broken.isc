@@ -1,0 +1,20 @@
+*  Circuit: broken
+*  A deliberately broken file: GateWave reports one diagnostic per problem
+*  instead of crashing. Open it in the simulator to see the list.
+*
+*  node 3: unknown gate type "nandd"
+    1     1gat inpt    1   2
+    2     2gat inpt    1   2
+    3     3gat nandd   2   1
+     1     2
+*  node 4: reads address 9, which is not defined
+    4     4gat and     2   1
+     1     9
+*  address 4 is used twice
+    4     4dup or      2   0
+     1     2
+*  a NOT gate with two fanins
+    5     5gat not     2   0
+     1     2
+*  a line that is not a node line
+    6     6gat
