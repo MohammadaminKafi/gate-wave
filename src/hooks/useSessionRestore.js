@@ -4,6 +4,7 @@ import { toast } from '@heroui/react';
 import { useSim } from '../state/store.js';
 import { applySession } from '../state/actions.js';
 import { loadLastSession } from '../services/storage.js';
+import { t } from '../i18n/en.js';
 
 let offered = false;
 
@@ -21,11 +22,11 @@ export function useSessionRestore() {
         const names = [session.circuit, session.waveform, session.patterns]
           .filter(Boolean)
           .map((x) => x.name);
-        const id = toast('Restore your last session?', {
+        const id = toast(t.session.restoreTitle, {
           description: names.join(', '),
           timeout: 12000,
           actionProps: {
-            children: 'Restore',
+            children: t.session.restore,
             onPress: () => {
               toast.close(id);
               applySession(session, { source: 'session' });

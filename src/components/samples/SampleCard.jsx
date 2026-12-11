@@ -1,26 +1,11 @@
 import { Link as RouterLink } from 'react-router';
 import { Button, Card, Chip, Link, Skeleton, Tooltip } from '@heroui/react';
-import { formatBytes, downloadFile } from '../../services/files.js';
+import { downloadFile, formatBytes } from '../../services/files.js';
 import { IconDownload, IconExternal, IconFile } from '../common/icons.jsx';
+import { t } from '../../i18n/en.js';
 
-const ORIGIN = {
-  live: { label: 'Live', color: 'success', hint: 'Fetched from GitHub just now.' },
-  cached: {
-    label: 'Cached',
-    color: 'accent',
-    hint: 'From this browser’s cache (refreshed every 6 hours).',
-  },
-  snapshot: {
-    label: 'Snapshot',
-    color: 'warning',
-    hint: 'GitHub was unreachable; this is the copy bundled with the app.',
-  },
-  bundled: {
-    label: 'Bundled',
-    color: 'default',
-    hint: 'A GitHub-independent test circuit shipped with GateWave.',
-  },
-};
+const C = t.samples.card;
+const ORIGIN_COLOR = { live: 'success', cached: 'accent', snapshot: 'warning', bundled: 'default' };
 
 function Stat({ label, value }) {
   return (
@@ -39,7 +24,7 @@ function Stat({ label, value }) {
 export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
   const info = file.info;
   const s = info?.stats;
-  const origin = ORIGIN[file.origin];
+  const origin = file.origin;
   return (
     <Card className="h-full" data-testid={`sample-${file.name}`}>
       <Card.Header className="flex-row items-start justify-between gap-2">
@@ -50,49 +35,42 @@ export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
           </Card.Title>
           <Card.Description>
             {file.description
-              ? `${file.description} · ${formatBytes(file.size)}`
+              ? `${file.description}${t.common.separator}${formatBytes(file.size)}`
               : formatBytes(file.size)}
           </Card.Description>
         </div>
         {origin && (
           <Tooltip delay={300}>
-            <Chip size="sm" variant="soft" color={origin.color}>
-              {origin.label}
+            <Chip size="sm" variant="soft" color={ORIGIN_COLOR[origin]}>
+              {t.origin.short[origin]}
             </Chip>
-            <Tooltip.Content>{origin.hint}</Tooltip.Content>
+            <Tooltip.Content>{t.origin.hint[origin]}</Tooltip.Content>
           </Tooltip>
         )}
       </Card.Header>
       <Card.Content className="gap-3">
         {file.error && <p className="text-sm text-danger">{file.error}</p>}
         {!info && !file.error && <Skeleton className="h-16 rounded-lg" />}
-        {info && !info.ok && (
-          <p className="text-sm text-danger">
-            {info.errors} error{info.errors === 1 ? '' : 's'}: open it in the simulator to see the
-            diagnostics.
-          </p>
-        )}
+        {info && !info.ok && <p className="text-sm text-danger">{C.errorsHint(info.errors)}</p>}
         {s && (
           <>
             <dl className="grid grid-cols-5 gap-2 text-sm">
-              <Stat label="PI" value={s.pis} />
-              <Stat label="PO" value={s.pos} />
-              <Stat label="Gates" value={s.gates} />
-              <Stat label="Depth" value={s.depth} />
-              <Stat label="Crit." value={s.criticalDelay} />
+              <Stat label={C.pi} value={s.pis} />
+              <Stat label={C.po} value={s.pos} />
+              <Stat label={C.gates} value={s.gates} />
+              <Stat label={C.depth} value={s.depth} />
+              <Stat label={C.critical} value={s.criticalDelay} />
             </dl>
             <div className="flex flex-wrap gap-1">
-              {Object.entries(s.gateTypes).map(([t, n]) => (
-                <Chip key={t} size="sm" variant="soft">
-                  {t === 'NOT' ? 'INV' : t} {n}
+              {Object.entries(s.gateTypes).map(([type, n]) => (
+                <Chip key={type} size="sm" variant="soft">
+                  {C.typeLabel(type)} {n}
                 </Chip>
               ))}
-              <Chip size="sm">
-                {s.stems} stems / {s.branches} branches
-              </Chip>
+              <Chip size="sm">{C.stemsBranches(s.stems, s.branches)}</Chip>
               {info.warnings > 0 && (
                 <Chip size="sm" color="warning" variant="soft">
-                  {info.warnings} warning{info.warnings === 1 ? '' : 's'}
+                  {C.warnings(info.warnings)}
                 </Chip>
               )}
             </div>
@@ -103,18 +81,18 @@ export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
         <RouterLink
           to={openHref}
           className="button button--primary button--sm"
-          aria-label={`Open in simulator: ${file.name}`}
+          aria-label={C.openAria(file.name)}
         >
-          Open in simulator
+          {C.open}
         </RouterLink>
         <Button size="sm" variant="secondary" onPress={onPreview} isDisabled={!file.text}>
-          Preview
+          {C.preview}
         </Button>
         <Button
           size="sm"
           variant="ghost"
           isIconOnly
-          aria-label={`Download ${file.name}`}
+          aria-label={C.download(file.name)}
           isDisabled={!file.text}
           onPress={() => downloadFile(file.text, file.name, 'text/plain')}
         >
@@ -127,7 +105,7 @@ export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
             rel="noopener noreferrer"
             className="ms-auto text-sm"
           >
-            GitHub <IconExternal className="size-3.5" />
+            {C.github} <IconExternal className="size-3.5" />
           </Link>
         )}
       </Card.Footer>

@@ -4,9 +4,13 @@ import { Button, Card, Chip, ProgressBar, Table, toast } from '@heroui/react';
 import { getSimSession } from '../../workers/simClient.js';
 import { downloadFile } from '../../services/files.js';
 import { IconDownload, IconPlay } from '../common/icons.jsx';
+import { t } from '../../i18n/en.js';
 
 const COUNT = 32;
+const B = t.batch;
+const DASH = t.common.dash;
 
+/** CSV export of the batch table (a data format: its header is not translated). */
 function toCsv(rows) {
   const head =
     'circuit,ok,pis,pos,gates,vectors,events,changes,settle_time,critical_delay,unsettled_vectors,final_equals_true_value,wall_ms';
@@ -52,11 +56,11 @@ export default function BatchRun({ files }) {
       );
       setState({ running: false, progress: null, rows: res.rows });
       const bad = res.rows.filter((r) => r.ok && !r.consistent).length;
-      if (bad) toast.danger(`${bad} circuit(s) failed the consistency check`);
-      else toast.success(`All ${res.rows.filter((r) => r.ok).length} circuits passed`);
+      if (bad) toast.danger(B.failedCheck(bad));
+      else toast.success(B.allPassed(res.rows.filter((r) => r.ok).length));
     } catch (e) {
       setState({ running: false, progress: null, rows: null });
-      toast.danger('Batch run failed', { description: e.message });
+      toast.danger(B.failed, { description: e.message });
     }
   };
 
@@ -64,12 +68,8 @@ export default function BatchRun({ files }) {
     <Card>
       <Card.Header className="flex-row flex-wrap items-start justify-between gap-2">
         <div>
-          <Card.Title>Run all samples</Card.Title>
-          <Card.Description>
-            Each circuit gets {COUNT} random vectors seeded by its name (spaced so every vector
-            settles), true value and gate delay, and the check that the final state equals the true
-            value of the last vector.
-          </Card.Description>
+          <Card.Title>{B.title}</Card.Title>
+          <Card.Description>{B.description(COUNT)}</Card.Description>
         </div>
         <div className="flex gap-2">
           {state.rows && (
@@ -78,18 +78,18 @@ export default function BatchRun({ files }) {
               variant="secondary"
               onPress={() => downloadFile(toCsv(state.rows), 'gatewave_batch.csv', 'text/csv')}
             >
-              <IconDownload /> CSV
+              <IconDownload /> {B.csv}
             </Button>
           )}
           <Button size="sm" onPress={run} isPending={state.running} isDisabled={ready.length === 0}>
-            <IconPlay /> Run all ({ready.length})
+            <IconPlay /> {B.run(ready.length)}
           </Button>
         </div>
       </Card.Header>
       <Card.Content>
         {state.running && (
           <ProgressBar
-            aria-label="Batch progress"
+            aria-label={B.progressAria}
             value={state.progress?.done ?? 0}
             maxValue={state.progress?.total ?? ready.length}
             size="sm"
@@ -102,59 +102,59 @@ export default function BatchRun({ files }) {
         {state.rows && (
           <Table>
             <Table.ScrollContainer>
-              <Table.Content aria-label="Batch results" className="min-w-[760px]">
+              <Table.Content aria-label={B.aria} className="min-w-[760px]">
                 <Table.Header>
                   <Table.Column isRowHeader id="name">
-                    Circuit
+                    {B.columns.circuit}
                   </Table.Column>
-                  <Table.Column id="size">PI / PO / gates</Table.Column>
-                  <Table.Column id="events">Events</Table.Column>
-                  <Table.Column id="changes">Changes</Table.Column>
-                  <Table.Column id="settle">Settled at</Table.Column>
-                  <Table.Column id="check">Final = true value</Table.Column>
-                  <Table.Column id="time">Time</Table.Column>
-                  <Table.Column id="open">Open</Table.Column>
+                  <Table.Column id="size">{B.columns.size}</Table.Column>
+                  <Table.Column id="events">{B.columns.events}</Table.Column>
+                  <Table.Column id="changes">{B.columns.changes}</Table.Column>
+                  <Table.Column id="settle">{B.columns.settled}</Table.Column>
+                  <Table.Column id="check">{B.columns.check}</Table.Column>
+                  <Table.Column id="time">{B.columns.time}</Table.Column>
+                  <Table.Column id="open">{B.columns.open}</Table.Column>
                 </Table.Header>
                 <Table.Body items={state.rows.map((r) => ({ ...r, id: r.name }))}>
                   {(r) => (
                     <Table.Row id={r.id}>
                       <Table.Cell className="font-mono">{r.name}</Table.Cell>
                       <Table.Cell className="tabular">
-                        {r.ok ? `${r.pis} / ${r.pos} / ${r.gates}` : '–'}
+                        {r.ok ? `${r.pis} / ${r.pos} / ${r.gates}` : DASH}
                       </Table.Cell>
                       <Table.Cell className="tabular">
-                        {r.ok ? r.events.toLocaleString('en') : '–'}
+                        {r.ok ? r.events.toLocaleString('en') : DASH}
                       </Table.Cell>
                       <Table.Cell className="tabular">
-                        {r.ok ? r.changes.toLocaleString('en') : '–'}
+                        {r.ok ? r.changes.toLocaleString('en') : DASH}
                       </Table.Cell>
                       <Table.Cell className="tabular">
-                        {r.ok ? `t=${Math.max(0, r.settleTime)}` : '–'}
+                        {r.ok ? B.settledAt(Math.max(0, r.settleTime)) : DASH}
                       </Table.Cell>
                       <Table.Cell>
                         {!r.ok ? (
                           <Chip size="sm" color="danger" variant="soft">
-                            parse error
+                            {B.parseError}
                           </Chip>
                         ) : r.consistent ? (
                           <Chip size="sm" color="success" variant="soft">
-                            ✓ yes
+                            {B.yes}
                           </Chip>
                         ) : (
                           <Chip size="sm" color="danger" variant="soft">
-                            ✗ no
+                            {B.no}
                           </Chip>
                         )}
                       </Table.Cell>
                       <Table.Cell className="tabular">
-                        {r.ok ? `${r.wallMs.toFixed(1)} ms` : '–'}
+                        {r.ok ? t.summary.ms(r.wallMs) : DASH}
                       </Table.Cell>
                       <Table.Cell>
                         <RouterLink
                           className="text-accent underline"
                           to={`/simulate?sample=${encodeURIComponent(r.name.replace(/\.isc$/, ''))}&stimulus=random:${COUNT}&mode=both&run=1`}
                         >
-                          Open
+                          {B.columns.open}
                         </RouterLink>
                       </Table.Cell>
                     </Table.Row>

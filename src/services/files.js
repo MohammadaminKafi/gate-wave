@@ -1,4 +1,5 @@
 /** File import/export helpers (spec §10). */
+import { t } from '../i18n/en.js';
 
 export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -50,13 +51,10 @@ export async function fetchText(url) {
     res = await fetch(target, { signal: AbortSignal.timeout(15000) });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'TimeoutError')
-      throw new Error('The server did not answer within 15 seconds.', { cause: e });
-    throw new Error(
-      'The file could not be fetched. The server may be unreachable, or it does not allow other sites to read the file (CORS). Download it and drop it here instead.',
-      { cause: e },
-    );
+      throw new Error(t.url.timeout, { cause: e });
+    throw new Error(t.url.unreachable, { cause: e });
   }
-  if (!res.ok) throw new Error(`The server answered HTTP ${res.status}.`);
+  if (!res.ok) throw new Error(t.url.http(res.status));
   const name = decodeURIComponent(new URL(target).pathname.split('/').pop() || 'download.txt');
   return { name, text: await res.text(), url: target };
 }

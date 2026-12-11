@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Description, FieldError, Input, Label, Modal, TextField } from '@heroui/react';
 import { fetchText } from '../../services/files.js';
+import { t } from '../../i18n/en.js';
 
 /** "Load from URL" dialog. GitHub "blob" links are converted to raw file links. */
 export default function UrlDialog({ isOpen, onOpenChange, onLoaded, title }) {
@@ -40,21 +41,19 @@ export default function UrlDialog({ isOpen, onOpenChange, onLoaded, title }) {
               }}
             >
               <TextField value={url} onChange={setUrl} isInvalid={!!error} autoFocus>
-                <Label>File address</Label>
-                <Input type="url" placeholder="https://raw.githubusercontent.com/…/t.isc" />
-                <Description>
-                  The server must allow other sites to read the file (GitHub and jsDelivr do).
-                </Description>
+                <Label>{t.url.label}</Label>
+                <Input type="url" placeholder={t.url.placeholder} />
+                <Description>{t.url.description}</Description>
                 <FieldError>{error}</FieldError>
               </TextField>
             </form>
           </Modal.Body>
           <Modal.Footer>
             <Button slot="close" variant="secondary">
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button type="submit" form="url-form" isPending={busy} isDisabled={!url.trim()}>
-              Load
+              {t.url.load}
             </Button>
           </Modal.Footer>
         </Modal.Dialog>

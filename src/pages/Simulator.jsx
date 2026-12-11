@@ -22,6 +22,7 @@ import {
 } from '../state/actions.js';
 import { importFiles } from '../state/importFiles.js';
 import { useSessionRestore } from '../hooks/useSessionRestore.js';
+import { t } from '../i18n/en.js';
 
 export default function Simulator() {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -47,36 +48,20 @@ export default function Simulator() {
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Simulator</h1>
-        <p className="text-sm text-muted">
-          True-value and gate-delay simulation of a .isc circuit.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.simulator.title}</h1>
+        <p className="text-sm text-muted">{t.simulator.subtitle}</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <SessionMenu />
           <Button size="sm" variant="ghost" onPress={() => setShortcutsOpen(true)}>
-            <IconKeyboard /> Shortcuts
+            <IconKeyboard /> {t.simulator.shortcuts}
           </Button>
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <FileSlot
-            slotId="circuit"
-            title="Circuit"
-            description=".isc file: course format or ISCAS-85."
-          />
-          <FileSlot
-            slotId="waveform"
-            title="Input waveform"
-            description="Vectors with change times, e.g. Input: 3 1 5 2 4 time."
-            onGenerate={() => setGeneratorSlot('waveform')}
-          />
-          <FileSlot
-            slotId="patterns"
-            title="Test patterns"
-            description="Same format; true value by default."
-            onGenerate={() => setGeneratorSlot('patterns')}
-          />
+          <FileSlot slotId="circuit" />
+          <FileSlot slotId="waveform" onGenerate={() => setGeneratorSlot('waveform')} />
+          <FileSlot slotId="patterns" onGenerate={() => setGeneratorSlot('patterns')} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <CircuitOverview />

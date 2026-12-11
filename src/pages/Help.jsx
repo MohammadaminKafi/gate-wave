@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { Accordion } from '@heroui/react';
 import { SECTIONS } from '../help/sections.jsx';
 import { IconLink } from '../components/common/icons.jsx';
+import { t } from '../i18n/en.js';
 
 /** Help (spec §8.5): one accordion section per topic; #/help/<id> opens and scrolls to it. */
 export default function Help() {
@@ -16,11 +17,9 @@ export default function Help() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Help</h1>
-      <p className="mt-1 text-sm text-muted">
-        How GateWave reads circuits and stimuli, and how both simulators work.
-      </p>
-      <nav aria-label="Help topics" className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+      <h1 className="text-2xl font-semibold tracking-tight">{t.help.title}</h1>
+      <p className="mt-1 text-sm text-muted">{t.help.subtitle}</p>
+      <nav aria-label={t.help.topics} className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm">
         {SECTIONS.map((s) => (
           <a
             key={s.id}
@@ -55,7 +54,7 @@ export default function Help() {
                   href={`#/help/${id}`}
                   className="inline-flex w-fit items-center gap-1 text-xs text-muted hover:underline"
                 >
-                  <IconLink className="size-3" /> Link to this section
+                  <IconLink className="size-3" /> {t.help.sectionLink}
                 </a>
               </Accordion.Body>
             </Accordion.Panel>

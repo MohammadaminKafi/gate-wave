@@ -19,6 +19,7 @@ import { refreshCircuitStats } from '../../state/actions.js';
 import { DEFAULT_DELAYS, GATE_DELAY_KEYS, ROWS_PER_PAGE_OPTIONS } from '../../config/defaults.js';
 import { clearAllLocalData } from '../../config/storage.js';
 import ThemeSwitch from '../layout/ThemeSwitch.jsx';
+import { t } from '../../i18n/en.js';
 
 function IntField({ label, value, onChange, min = 1, max, description, isDisabled }) {
   return (
@@ -80,52 +81,49 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
     <>
       <Drawer.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <Drawer.Content placement="right" className="sm:max-w-md">
-          <Drawer.Dialog aria-label="Simulation settings">
+          <Drawer.Dialog aria-label={t.settings.aria}>
             <Drawer.CloseTrigger />
             <Drawer.Header>
-              <Drawer.Heading>Settings</Drawer.Heading>
+              <Drawer.Heading>{t.settings.title}</Drawer.Heading>
             </Drawer.Header>
             <Drawer.Body className="gap-6">
               <section className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-medium">Gate delays</h3>
+                  <h3 className="font-medium">{t.settings.delays}</h3>
                   <Button
                     size="sm"
                     variant="ghost"
                     isDisabled={!nonDefault}
                     onPress={() => (resetDelays(), refreshCircuitStats())}
                   >
-                    Reset to course defaults
+                    {t.settings.resetDelays}
                   </Button>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {GATE_DELAY_KEYS.map((k) => (
                     <IntField
                       key={k}
-                      label={k === 'NOT' ? 'NOT / INV' : k === 'BUF' ? 'BUF / BUFF' : k}
+                      label={t.settings.delayLabel(k)}
                       value={s.delays[k]}
                       max={1_000_000}
                       onChange={(v) => changeDelay(k, v)}
                     />
                   ))}
                 </div>
-                <p className="text-xs text-muted">
-                  Whole numbers of at least 1. PIs and branches (wires) have delay 0. Non-default
-                  values are shown on the results and recorded in every export.
-                </p>
+                <p className="text-xs text-muted">{t.settings.delaysNote}</p>
               </section>
               <Separator />
               <section className="flex flex-col gap-3">
-                <h3 className="font-medium">Gate-delay run</h3>
+                <h3 className="font-medium">{t.settings.run}</h3>
                 <Toggle
-                  label="Automatic row spacing"
-                  description={`Rows without a time are applied every critical delay + 1${critical != null ? ` = ${critical + 1}` : ''} units.`}
+                  label={t.settings.autoSpacing}
+                  description={t.settings.autoSpacingHint(critical)}
                   isSelected={s.autoSpacing == null}
                   onChange={(on) => update({ autoSpacing: on ? null : (critical ?? 7) + 1 })}
                 />
                 {s.autoSpacing != null && (
                   <IntField
-                    label="Spacing Δ"
+                    label={t.settings.spacing}
                     value={s.autoSpacing}
                     max={1_000_000_000}
                     onChange={(v) => update({ autoSpacing: v })}
@@ -135,40 +133,40 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
                   value={s.initialState}
                   onChange={(v) => v && update({ initialState: String(v) })}
                 >
-                  <Label>Initial state</Label>
+                  <Label>{t.settings.initialState}</Label>
                   <Select.Trigger>
                     <Select.Value />
                     <Select.Indicator />
                   </Select.Trigger>
                   <Select.Popover>
                     <ListBox>
-                      <ListBox.Item id="U" textValue="Every net at U">
-                        Every net at U (default)
+                      <ListBox.Item id="U" textValue={t.settings.initialUText}>
+                        {t.settings.initialU}
                         <ListBox.ItemIndicator />
                       </ListBox.Item>
-                      <ListBox.Item id="steady" textValue="Steady state of the first vector">
-                        Steady state of the first vector
+                      <ListBox.Item id="steady" textValue={t.settings.initialSteady}>
+                        {t.settings.initialSteady}
                         <ListBox.ItemIndicator />
                       </ListBox.Item>
                     </ListBox>
                   </Select.Popover>
                 </Select>
                 <Toggle
-                  label="Include branches in the trace"
-                  description="A branch always equals its stem; hiding them shortens long traces."
+                  label={t.settings.branches}
+                  description={t.settings.branchesHint}
                   isSelected={s.includeBranchesInTrace}
                   onChange={(v) => update({ includeBranchesInTrace: v })}
                 />
                 <IntField
-                  label="Event limit"
+                  label={t.settings.maxEvents}
                   value={s.maxEvents}
                   min={1000}
                   max={1_000_000_000}
                   onChange={(v) => update({ maxEvents: v })}
-                  description="The run stops with partial results when it is reached."
+                  description={t.settings.maxEventsHint}
                 />
                 <IntField
-                  label="Trace row limit"
+                  label={t.settings.maxTraceRows}
                   value={s.maxTraceRows}
                   min={1000}
                   max={200_000_000}
@@ -177,12 +175,12 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
               </section>
               <Separator />
               <section className="flex flex-col gap-3">
-                <h3 className="font-medium">Display</h3>
+                <h3 className="font-medium">{t.settings.display}</h3>
                 <Select
                   value={s.rowsPerPage}
                   onChange={(v) => v && update({ rowsPerPage: Number(v) })}
                 >
-                  <Label>Rows per page</Label>
+                  <Label>{t.settings.rowsPerPage}</Label>
                   <Select.Trigger>
                     <Select.Value />
                     <Select.Indicator />
@@ -199,19 +197,19 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
                   </Select.Popover>
                 </Select>
                 <div>
-                  <p className="mb-2 text-sm">Theme</p>
+                  <p className="mb-2 text-sm">{t.settings.theme}</p>
                   <ThemeSwitch size="md" />
                 </div>
               </section>
               <Separator />
               <section className="flex flex-col gap-2">
-                <h3 className="font-medium">Data</h3>
+                <h3 className="font-medium">{t.settings.data}</h3>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onPress={() => resetAll()}>
-                    Reset all settings
+                    {t.settings.resetAll}
                   </Button>
                   <Button size="sm" variant="danger-soft" onPress={() => setConfirmClear(true)}>
-                    Clear all local data…
+                    {t.settings.clearData}
                   </Button>
                 </div>
               </section>
@@ -225,15 +223,12 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
           <AlertDialog.Dialog>
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>Clear all local data?</AlertDialog.Heading>
+              <AlertDialog.Heading>{t.settings.clearTitle}</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>
-              This removes saved settings, the last session, recent files and the sample cache from
-              this browser. Files you downloaded are not affected.
-            </AlertDialog.Body>
+            <AlertDialog.Body>{t.settings.clearBody}</AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="secondary">
-                Cancel
+                {t.common.cancel}
               </Button>
               <Button
                 variant="danger"
@@ -241,10 +236,10 @@ export default function SettingsDrawer({ isOpen, onOpenChange }) {
                   await clearAllLocalData();
                   resetAll();
                   setConfirmClear(false);
-                  toast.success('Local data cleared');
+                  toast.success(t.settings.cleared);
                 }}
               >
-                Clear data
+                {t.settings.clearConfirm}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

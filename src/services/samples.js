@@ -7,6 +7,7 @@
  */
 import { FETCH_TIMEOUT_MS, LISTING_TTL_MS, SAMPLE_SOURCE, urls } from '../config/samples.js';
 import { sampleStore } from './storage.js';
+import { t } from '../i18n/en.js';
 
 /** @typedef {'live'|'cached'|'snapshot'|'bundled'} SampleOrigin */
 /** @typedef {{ name: string, size: number, sha: string|null }} SampleFile */
@@ -25,7 +26,7 @@ async function fetchWithTimeout(url, init = {}) {
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(t.url.http(res.status));
     return res;
   } finally {
     clearTimeout(timer);
@@ -135,7 +136,7 @@ export async function loadSampleByName(name) {
   const fileName = name.endsWith(SAMPLE_SOURCE.ext) ? name : `${name}${SAMPLE_SOURCE.ext}`;
   const { files } = await listSamples();
   const file = files.find((f) => f.name.toLowerCase() === fileName.toLowerCase());
-  if (!file) throw new Error(`No sample named ${fileName} in the course repository.`);
+  if (!file) throw new Error(t.samples.notFound(fileName));
   return loadSample(file);
 }
 

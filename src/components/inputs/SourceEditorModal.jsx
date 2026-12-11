@@ -4,14 +4,11 @@ import { useSim } from '../../state/store.js';
 import { loadIntoSlot } from '../../state/actions.js';
 import { DiagnosticList } from '../common/DiagnosticList.jsx';
 import { modKey } from '../../hooks/useShortcuts.js';
+import { t } from '../../i18n/en.js';
 
 const LINE_PX = 20;
-const TITLES = { circuit: 'Circuit source', waveform: 'Input waveform', patterns: 'Test patterns' };
-const DEFAULT_NAMES = {
-  circuit: 'pasted.isc',
-  waveform: 'pasted_waveform.vec',
-  patterns: 'pasted_patterns.vec',
-};
+const TITLES = t.editor.titles;
+const DEFAULT_NAMES = t.editor.defaultNames;
 
 function Editor({ slotId, line, onClose }) {
   const slot = useSim((s) => s.slots[slotId]);
@@ -71,7 +68,7 @@ function Editor({ slotId, line, onClose }) {
       </Modal.Header>
       <Modal.Body className="gap-3">
         <TextField value={name} onChange={setName} className="max-w-sm">
-          <Label>File name</Label>
+          <Label>{t.editor.fileName}</Label>
           <Input />
         </TextField>
         <div className="relative flex h-[55vh] overflow-hidden rounded-lg border border-border bg-field font-mono text-[13px]">
@@ -92,7 +89,7 @@ function Editor({ slotId, line, onClose }) {
           </pre>
           <textarea
             ref={taRef}
-            aria-label={`${TITLES[slotId]} text`}
+            aria-label={t.editor.textAria(TITLES[slotId])}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onScroll={(e) => {
@@ -105,29 +102,23 @@ function Editor({ slotId, line, onClose }) {
             className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 outline-none"
             style={{ lineHeight: `${LINE_PX}px` }}
             placeholder={
-              slotId === 'circuit'
-                ? '    1     1gat inpt    1   0\n…'
-                : 'Input: 3 1 5 2 4 time\n10110 0\n01001 1'
+              slotId === 'circuit' ? t.editor.placeholderCircuit : t.editor.placeholderStimulus
             }
           />
         </div>
         {slot.diagnostics.length > 0 && (
           <div className="max-h-40 overflow-auto rounded-lg border border-separator">
-            <p className="px-2 pt-2 text-xs text-muted">
-              Diagnostics of the last applied version; select one to jump to its line.
-            </p>
+            <p className="px-2 pt-2 text-xs text-muted">{t.editor.diagnosticsNote}</p>
             <DiagnosticList diagnostics={slot.diagnostics} onSelect={(d) => jumpTo(d.line)} />
           </div>
         )}
       </Modal.Body>
       <Modal.Footer>
-        <span className="me-auto text-xs text-muted">
-          {lineCount} lines · {modKey()}+Enter applies
-        </span>
+        <span className="me-auto text-xs text-muted">{t.editor.footer(lineCount, modKey())}</span>
         <Button slot="close" variant="secondary">
-          Cancel
+          {t.common.cancel}
         </Button>
-        <Button onPress={apply}>Apply</Button>
+        <Button onPress={apply}>{t.common.apply}</Button>
       </Modal.Footer>
     </Modal.Dialog>
   );

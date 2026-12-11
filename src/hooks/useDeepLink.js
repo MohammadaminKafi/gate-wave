@@ -6,6 +6,7 @@ import { generateIntoSlot, loadIntoSlot, runSimulation } from '../state/actions.
 import { loadSampleByName } from '../services/samples.js';
 import { findExtra } from '../config/extraCircuits.js';
 import { SAMPLE_SOURCE } from '../config/samples.js';
+import { t } from '../i18n/en.js';
 
 const MODES = ['tv', 'delay', 'both'];
 const TABS = ['summary', 'nets', 'trace', 'waves', 'diagnostics'];
@@ -57,7 +58,7 @@ async function apply(params) {
   ]) {
     if (!spec) continue;
     const opts = parsePresetSpec(spec);
-    if (!opts) throw new Error(`Unknown stimulus preset "${spec}".`);
+    if (!opts) throw new Error(t.session.unknownPreset(spec));
     await generateIntoSlot(slot, opts);
   }
   const patch = {};
@@ -82,7 +83,7 @@ export function useDeepLink() {
     if (!query || query === lastApplied) return;
     lastApplied = query;
     apply(new URLSearchParams(query)).catch((e) => {
-      toast.danger('Could not open the link', { description: e.message });
+      toast.danger(t.session.deepLinkFailed, { description: e.message });
     });
   }, [query]);
 }

@@ -13,16 +13,11 @@ import {
 } from '@heroui/react';
 import { useSim } from '../../state/store.js';
 import { generateIntoSlot } from '../../state/actions.js';
+import { t } from '../../i18n/en.js';
 
-const PRESETS = [
-  { id: 'pdf', label: 'PDF example (circuit t)', pdf: true },
-  { id: 'pdf-spaced', label: 'PDF example, spaced (t, times 0 and 10)', pdf: true },
-  { id: 'random', label: 'Seeded random' },
-  { id: 'exhaustive', label: 'Exhaustive (up to 12 inputs)' },
-  { id: 'walking-one', label: 'Walking one' },
-  { id: 'all-0', label: 'All 0' },
-  { id: 'all-1', label: 'All 1' },
-];
+const PRESETS = ['pdf', 'pdf-spaced', 'random', 'exhaustive', 'walking-one', 'all-0', 'all-1'].map(
+  (id) => ({ id, label: t.generator.presets[id], pdf: id.startsWith('pdf') }),
+);
 
 function GeneratorBody({ slotId, onClose }) {
   const summary = useSim((s) => s.slots.circuit.summary);
@@ -54,13 +49,11 @@ function GeneratorBody({ slotId, onClose }) {
     <Modal.Dialog>
       <Modal.CloseTrigger />
       <Modal.Header>
-        <Modal.Heading>
-          Generate {slotId === 'patterns' ? 'test patterns' : 'an input waveform'}
-        </Modal.Heading>
+        <Modal.Heading>{t.generator.title(slotId)}</Modal.Heading>
       </Modal.Header>
       <Modal.Body className="gap-4">
         <Select value={preset} onChange={(v) => v && setPreset(String(v))}>
-          <Label>Preset</Label>
+          <Label>{t.generator.preset}</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
@@ -84,7 +77,7 @@ function GeneratorBody({ slotId, onClose }) {
               minValue={1}
               maxValue={1000000}
             >
-              <Label>Vectors</Label>
+              <Label>{t.generator.vectors}</Label>
               <NumberField.Group>
                 <NumberField.DecrementButton />
                 <NumberField.Input />
@@ -92,17 +85,13 @@ function GeneratorBody({ slotId, onClose }) {
               </NumberField.Group>
             </NumberField>
             <TextField value={seed} onChange={setSeed}>
-              <Label>Seed</Label>
+              <Label>{t.generator.seed}</Label>
               <Input />
-              <Description>Same seed, same vectors.</Description>
+              <Description>{t.generator.seedHint}</Description>
             </TextField>
           </div>
         )}
-        {tooWide && (
-          <p className="text-sm text-danger">
-            This circuit has {summary.stats.pis} inputs; exhaustive is limited to 12.
-          </p>
-        )}
+        {tooWide && <p className="text-sm text-danger">{t.generator.tooWide(summary.stats.pis)}</p>}
         {!fixedTimes && (
           <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
             <Switch isSelected={timed} onChange={setTimed}>
@@ -110,9 +99,9 @@ function GeneratorBody({ slotId, onClose }) {
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>
-                <Label>Add a time column</Label>
+                <Label>{t.generator.timeColumn}</Label>
               </Switch.Content>
-              <Description>Off: rows are spaced automatically at run time.</Description>
+              <Description>{t.generator.timeColumnHint}</Description>
             </Switch>
             <NumberField
               value={spacing}
@@ -120,27 +109,23 @@ function GeneratorBody({ slotId, onClose }) {
               minValue={1}
               isDisabled={!timed}
             >
-              <Label>Spacing Δ</Label>
+              <Label>{t.generator.spacing}</Label>
               <NumberField.Group>
                 <NumberField.DecrementButton />
                 <NumberField.Input />
                 <NumberField.IncrementButton />
               </NumberField.Group>
-              <Description>
-                {autoSpacing
-                  ? `Critical delay + 1 = ${autoSpacing} lets every vector settle.`
-                  : ' '}
-              </Description>
+              <Description>{autoSpacing ? t.generator.spacingHint(autoSpacing) : ' '}</Description>
             </NumberField>
           </div>
         )}
       </Modal.Body>
       <Modal.Footer>
         <Button slot="close" variant="secondary">
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button onPress={generate} isPending={busy} isDisabled={tooWide}>
-          Generate
+          {t.generator.generate}
         </Button>
       </Modal.Footer>
     </Modal.Dialog>

@@ -12,6 +12,7 @@ import { downloadFile, formatBytes, LARGE_FILE_BYTES, uid } from '../services/fi
 import { downloadName, safeName } from '../engine/formatters/common.js';
 import { buildSession } from '../engine/formatters/session.js';
 import { APP } from '../config/course.js';
+import { t } from '../i18n/en.js';
 
 const get = () => useSim.getState();
 const set = (patch) => useSim.setState(patch);
@@ -43,8 +44,8 @@ export function addLog(level, message) {
 /** Loads text into a slot and parses it. */
 export async function loadIntoSlot(slotId, { text, name, source = null, origin = null }) {
   if (text.length > LARGE_FILE_BYTES) {
-    toast.warning(`${name} is ${formatBytes(text.length)}`, {
-      description: 'Large files can take a while to parse and simulate.',
+    toast.warning(t.session.largeFile(name, formatBytes(text.length)), {
+      description: t.session.largeFileHint,
     });
   }
   const rev = get().slots[slotId].rev + 1;
@@ -106,8 +107,8 @@ async function parseCircuitSlot() {
     addLog(
       res.ok ? 'info' : 'error',
       res.ok
-        ? `Circuit ${slot.name}: ${res.summary.stats.pis} PI, ${res.summary.stats.pos} PO, ${res.summary.stats.gates} gates.`
-        : `Circuit ${slot.name}: ${errors} error(s).`,
+        ? t.log.circuitOk(slot.name, res.summary.stats)
+        : t.log.circuitErrors(slot.name, errors),
     );
     if (res.ok) refreshCircuitStats();
   } catch (e) {
@@ -168,7 +169,7 @@ export async function refreshCircuitStats() {
 export async function generateIntoSlot(slotId, { preset, count, seed, spacing }) {
   const c = get().slots.circuit;
   if (!isOk(c)) {
-    toast.warning('Load a valid circuit first.');
+    toast.warning(t.generator.needCircuit);
     return false;
   }
   try {
@@ -176,7 +177,7 @@ export async function generateIntoSlot(slotId, { preset, count, seed, spacing })
     await loadIntoSlot(slotId, { text: g.text, name: g.name, source: `generated:${preset}` });
     return true;
   } catch (e) {
-    toast.danger('Could not generate the stimulus', { description: e.message });
+    toast.danger(t.generator.failed, { description: e.message });
     return false;
   }
 }
@@ -217,10 +218,7 @@ export async function runSimulation() {
   const optionsKey = optionsKeyOf(s, settings);
   const startedAt = performance.now();
   set({ run: { status: 'running', progress: null, error: null, startedAt } });
-  addLog(
-    'info',
-    `Run started: ${circuit.name} with ${stim.name} (${s.mode === 'tv' ? 'true value' : s.mode === 'delay' ? 'gate delay' : 'true value + gate delay'}).`,
-  );
+  addLog('info', t.log.runStarted(circuit.name, stim.name, t.run.modeNames[s.mode]));
   try {
     const { summary, generation } = await getSimSession().startRun(
       {
@@ -248,13 +246,13 @@ export async function runSimulation() {
     const d = summary.delay;
     addLog(
       d?.status === 'capped' ? 'warning' : 'info',
-      `Run finished in ${(ms / 1000).toFixed(2)} s: ${summary.rowCount} vector(s)${d ? `, ${d.changes} changes, ${d.stats.eventsProcessed} events, ${d.status === 'capped' ? `stopped at t=${d.stoppedAt}` : `settled at t=${Math.max(0, d.settleTime)}`}` : ''}.`,
+      t.log.runFinished((ms / 1000).toFixed(2), summary.rowCount, d),
     );
     if (d?.status === 'capped')
-      toast.warning('The run stopped at a limit', { description: d.diagnostics.at(-1)?.message });
+      toast.warning(t.toasts.capped, { description: d.diagnostics.at(-1)?.message });
     else
-      toast.success('Simulation finished', {
-        description: `${summary.circuitName} · ${summary.stimulusName}`,
+      toast.success(t.toasts.finished, {
+        description: t.toasts.finishedBody(summary.circuitName, summary.stimulusName),
       });
     if (
       get().tab === 'diagnostics' ||
@@ -266,13 +264,13 @@ export async function runSimulation() {
   } catch (e) {
     if (e.code === ERR.CANCELLED) {
       set({ run: { status: 'cancelled', progress: null, error: null, startedAt } });
-      addLog('warning', 'Run cancelled.');
-      toast('Simulation cancelled');
+      addLog('warning', t.log.runCancelled);
+      toast(t.toasts.cancelled);
       return;
     }
     set({ run: { status: 'error', progress: null, error: e.message, startedAt } });
-    addLog('error', `Run failed: ${e.message}`);
-    toast.danger('Simulation failed', { description: e.message });
+    addLog('error', t.log.runFailed(e.message));
+    toast.danger(t.toasts.failed, { description: e.message });
   }
 }
 
@@ -294,9 +292,9 @@ export async function exportResult(format, { filter = null } = {}) {
       date: new Date(),
     });
     downloadFile(res.bytes, name, res.mime);
-    addLog('info', `Exported ${name}.`);
+    addLog('info', t.log.exported(name));
   } catch (e) {
-    toast.danger('Export failed', { description: e.message });
+    toast.danger(t.exports.failed, { description: e.message });
   }
 }
 
@@ -367,10 +365,10 @@ export async function downloadReportPack() {
   const c = s.slots.circuit;
   const stimuli = ['waveform', 'patterns'].filter((id) => isOk(s.slots[id]));
   if (!isOk(c) || stimuli.length === 0) {
-    toast.warning('The report pack needs a valid circuit and at least one valid stimulus.');
+    toast.warning(t.exports.packNeeds);
     return;
   }
-  const id = toast('Building the report pack…', { isLoading: true, timeout: 0 });
+  const id = toast(t.exports.packBuilding, { isLoading: true, timeout: 0 });
   try {
     const settings = useSettings.getState();
     const options = { ...runOptionsFrom(settings), poOverrides: [...s.poOverrides] };
@@ -410,15 +408,15 @@ export async function downloadReportPack() {
       date: new Date(),
     });
     downloadFile(res.bytes, name, 'application/zip');
-    toast.update(id, 'Report pack downloaded', {
+    toast.update(id, t.exports.packDone, {
       variant: 'success',
       isLoading: false,
       timeout: 4000,
-      description: `${res.files.length} files`,
+      description: t.exports.packFiles(res.files.length),
     });
-    addLog('info', `Report pack ${name}: ${res.files.length} files.`);
+    addLog('info', t.log.pack(name, res.files.length));
   } catch (e) {
-    toast.update(id, 'Report pack failed', {
+    toast.update(id, t.exports.packFailed, {
       variant: 'danger',
       isLoading: false,
       timeout: 6000,
@@ -436,11 +434,9 @@ export function watchWorkerCrashes() {
     if (e.type !== 'crash') return;
     const r = get().result;
     if (r) set({ result: { ...r, available: false } });
-    addLog('error', `The simulation worker stopped: ${e.error.message}`);
-    toast.danger('The simulation worker stopped', {
-      description: e.repeated
-        ? 'It keeps failing; reload the page.'
-        : 'A new worker was started. Run again to see results.',
+    addLog('error', t.log.workerStopped(e.error.message));
+    toast.danger(t.toasts.workerStopped, {
+      description: e.repeated ? t.toasts.workerRepeated : t.toasts.workerRestarted,
     });
   });
 }

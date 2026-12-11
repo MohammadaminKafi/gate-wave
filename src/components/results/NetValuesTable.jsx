@@ -7,12 +7,14 @@ import { useSim } from '../../state/store.js';
 import { Empty } from '../common/Empty.jsx';
 import { IconDownload, IconSwap } from '../common/icons.jsx';
 import { searchNets } from './netSearch.js';
+import { t } from '../../i18n/en.js';
 
 const BLOCK = 64;
 const ROW_H = 28;
 const COL_W = 46;
 const HEAD_H = 34;
 const KEYS = ['v0', 'v1', 'vu', 'vz'];
+const N = t.nets;
 
 /** Nets shown in the matrix, in display order, filtered by kind and search. */
 function useVisibleNets(table, kinds, query) {
@@ -113,7 +115,7 @@ function MatrixGrid({ runKey, nets, vectorCount, table, transposed }) {
     const info = loaded.info.get(Math.floor(v / BLOCK));
     const i = v % BLOCK;
     return {
-      title: `v${v + 1}`,
+      title: N.vectorLabel(v + 1),
       time: info?.times ? info.times[i] : null,
       input: info?.inputs[i] ?? '',
     };
@@ -122,11 +124,11 @@ function MatrixGrid({ runKey, nets, vectorCount, table, transposed }) {
   const netKind = (j) => {
     const n = nets[j];
     return table.kind[n] === 0
-      ? 'PI'
+      ? N.kindPI
       : table.isPO[n]
-        ? 'PO'
+        ? N.kindPO
         : table.kind[n] === 2
-          ? 'branch'
+          ? N.kindBranch
           : table.types[n];
   };
 
@@ -148,7 +150,7 @@ function MatrixGrid({ runKey, nets, vectorCount, table, transposed }) {
     <div
       ref={parentRef}
       role="table"
-      aria-label={transposed ? 'Net values: nets by vector' : 'Net values: vectors by net'}
+      aria-label={transposed ? N.ariaTransposed : N.ariaRows}
       aria-rowcount={rowCount + 1}
       aria-colcount={colCount + 1}
       tabIndex={0}
@@ -173,7 +175,7 @@ function MatrixGrid({ runKey, nets, vectorCount, table, transposed }) {
             className="sticky start-0 z-30 flex h-full items-center border-e border-b border-separator bg-surface-secondary px-2 text-xs font-medium text-muted"
             style={{ width: rowHeaderW }}
           >
-            {transposed ? 'Net \\ vector' : 'Vector \\ net'}
+            {transposed ? N.cornerTransposed : N.cornerRows}
           </div>
           {vCols.map((c) => {
             const label = transposed ? vectorLabel(c.index) : null;
@@ -261,12 +263,7 @@ function MatrixGrid({ runKey, nets, vectorCount, table, transposed }) {
   );
 }
 
-const KIND_OPTIONS = [
-  ['pi', 'PIs'],
-  ['po', 'POs'],
-  ['internal', 'Internal'],
-  ['branch', 'Branches'],
-];
+const KIND_OPTIONS = ['pi', 'po', 'internal', 'branch'].map((id) => [id, N.kinds[id]]);
 
 export default function NetValuesTable({ result, netTable }) {
   const [kinds, setKinds] = useState(() => new Set(['pi', 'po', 'internal', 'branch']));
@@ -278,7 +275,7 @@ export default function NetValuesTable({ result, netTable }) {
   if (!summary.tv) {
     return (
       <Empty
-        title="No true-value results in this run"
+        title={t.results.noTvRun}
         action={
           <Button
             onPress={() => {
@@ -286,11 +283,11 @@ export default function NetValuesTable({ result, netTable }) {
               runSimulation();
             }}
           >
-            Run true value and gate delay
+            {t.results.runBoth}
           </Button>
         }
       >
-        The last run used gate-delay mode only.
+        {t.results.noTvRunBody}
       </Empty>
     );
   }
@@ -298,7 +295,7 @@ export default function NetValuesTable({ result, netTable }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <ToggleButtonGroup
-          aria-label="Net kinds"
+          aria-label={N.kindsAria}
           selectionMode="multiple"
           size="sm"
           selectedKeys={kinds}
@@ -312,35 +309,33 @@ export default function NetValuesTable({ result, netTable }) {
           ))}
         </ToggleButtonGroup>
         <SearchField value={query} onChange={setQuery} className="w-44">
-          <Label className="text-xs">Net</Label>
+          <Label className="text-xs">{t.trace.net}</Label>
           <SearchField.Group>
             <SearchField.SearchIcon />
-            <SearchField.Input placeholder="name or alias" />
+            <SearchField.Input placeholder={t.trace.netPlaceholder} />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
         <Button
           size="sm"
           variant="secondary"
-          onPress={() => setTransposed((t) => !t)}
+          onPress={() => setTransposed((x) => !x)}
           aria-pressed={transposed}
         >
-          <IconSwap /> Transpose
+          <IconSwap /> {N.transpose}
         </Button>
-        <span className="text-sm text-muted tabular">
-          {nets.length.toLocaleString('en')} nets × {summary.rowCount.toLocaleString('en')} vectors
-        </span>
+        <span className="text-sm text-muted tabular">{N.size(nets.length, summary.rowCount)}</span>
         <Button
           size="sm"
           variant="ghost"
           className="ms-auto"
           onPress={() => exportResult('tv-csv')}
         >
-          <IconDownload /> Export CSV
+          <IconDownload /> {N.exportCsv}
         </Button>
       </div>
       {nets.length === 0 ? (
-        <Empty title="No nets match these filters" />
+        <Empty title={N.noMatch} />
       ) : (
         <MatrixGrid
           key={`${result.runKey}:${transposed}:${nets.length}:${query}:${[...kinds].sort().join()}`}

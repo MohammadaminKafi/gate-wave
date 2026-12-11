@@ -6,8 +6,9 @@ import { toast } from '@heroui/react';
 import { detectKind, readFileText } from '../services/files.js';
 import { parseSession } from '../engine/formatters/session.js';
 import { applySession, loadIntoSlot } from './actions.js';
+import { t } from '../i18n/en.js';
 
-const LABEL = { circuit: 'Circuit', waveform: 'Input waveform', patterns: 'Test patterns' };
+const LABEL = t.diagnosticsPanel.slotLabels;
 
 /**
  * @param {File[]} files
@@ -23,10 +24,10 @@ export async function importFiles(files, target) {
   if (sessionIndex >= 0) {
     const f = read[sessionIndex];
     const { session, error } = parseSession(f.text);
-    if (error) toast.danger('Could not open the session', { description: error });
+    if (error) toast.danger(t.session.openFailed, { description: error });
     else {
       await applySession(session, { source: `session:${f.name}` });
-      toast.success(`Session ${f.name} restored`);
+      toast.success(t.session.restored(f.name));
     }
     return;
   }
@@ -47,15 +48,11 @@ export async function importFiles(files, target) {
     } else if (kinds[i] === 'unknown' && read.length === 1) {
       slot = target;
     } else {
-      toast.warning(`Skipped ${f.name}`, {
-        description: 'GateWave could not tell where this file belongs.',
-      });
+      toast.warning(t.session.skipped(f.name), { description: t.session.skippedHint });
       return;
     }
     if (slot !== target && read.length === 1) {
-      toast(`${f.name} looks like ${slot === 'circuit' ? 'a circuit' : 'a stimulus'}`, {
-        description: `Loaded into the ${LABEL[slot]} slot.`,
-      });
+      toast(t.session.rerouted(f.name, slot), { description: t.session.reroutedHint(LABEL[slot]) });
     }
     jobs.push([slot, f]);
   });

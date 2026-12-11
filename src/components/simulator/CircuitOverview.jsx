@@ -4,13 +4,7 @@ import { useShallow } from 'zustand/shallow';
 import { useSim } from '../../state/store.js';
 import { setPoOverride } from '../../state/actions.js';
 import { IconClose } from '../common/icons.jsx';
-
-const ORIGIN = {
-  live: 'Live from GitHub',
-  cached: 'Cached copy',
-  snapshot: 'Bundled snapshot',
-  bundled: 'Bundled test circuit',
-};
+import { t } from '../../i18n/en.js';
 
 function Stat({ label, value }) {
   return (
@@ -49,12 +43,12 @@ export default function CircuitOverview() {
   const add = () => {
     const n = findNet(netTable, query);
     if (n < 0) {
-      setError(`No net "${query}" in ${slot.summary.name}.`);
+      setError(t.overview.noNet(query, slot.summary.name));
       return;
     }
     const name = netTable.names[n];
     if (derivedPOs.includes(name) || overrides.includes(name)) {
-      setError(`${name} is already a primary output.`);
+      setError(t.overview.alreadyPo(name));
       return;
     }
     setPoOverride(name, true);
@@ -65,32 +59,32 @@ export default function CircuitOverview() {
   return (
     <Card>
       <Card.Header>
-        <Card.Title>Circuit {slot.summary.name}</Card.Title>
+        <Card.Title>{t.overview.title(slot.summary.name)}</Card.Title>
         <Card.Description>
-          {slot.summary.dialect === 'iscas85' ? 'ISCAS-85 format' : 'Course format'}
-          {slot.origin && ` · ${ORIGIN[slot.origin] ?? slot.origin}`}
+          {slot.summary.dialect === 'iscas85' ? t.overview.iscas : t.overview.course}
+          {slot.origin && `${t.common.separator}${t.origin.long[slot.origin] ?? slot.origin}`}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
         <dl className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-          <Stat label="Inputs" value={s.pis} />
-          <Stat label="Outputs" value={s.pos} />
-          <Stat label="Gates" value={s.gates} />
-          <Stat label="Stems / branches" value={`${s.stems} / ${s.branches}`} />
-          <Stat label="Depth" value={s.depth} />
-          <Stat label="Critical delay" value={stats?.criticalDelay ?? s.criticalDelay} />
+          <Stat label={t.overview.inputs} value={s.pis} />
+          <Stat label={t.overview.outputs} value={s.pos} />
+          <Stat label={t.overview.gates} value={s.gates} />
+          <Stat label={t.overview.stemsBranches} value={`${s.stems} / ${s.branches}`} />
+          <Stat label={t.overview.depth} value={s.depth} />
+          <Stat label={t.overview.criticalDelay} value={stats?.criticalDelay ?? s.criticalDelay} />
         </dl>
-        <div className="flex flex-wrap gap-1.5" aria-label="Gate types">
+        <div className="flex flex-wrap gap-1.5" aria-label={t.overview.gateTypes}>
           {Object.entries(s.gateTypes).map(([type, n]) => (
             <Chip key={type} size="sm" variant="soft">
-              {type === 'NOT' ? 'INV/NOT' : type} {n}
+              {t.overview.typeLabel(type)} {n}
             </Chip>
           ))}
-          <Chip size="sm">max fanin {s.maxFanin}</Chip>
-          <Chip size="sm">max fanout {s.maxFanout}</Chip>
+          <Chip size="sm">{t.overview.maxFanin(s.maxFanin)}</Chip>
+          <Chip size="sm">{t.overview.maxFanout(s.maxFanout)}</Chip>
         </div>
         <div>
-          <p className="mb-1 text-sm font-medium">Primary outputs</p>
+          <p className="mb-1 text-sm font-medium">{t.overview.primaryOutputs}</p>
           <div className="flex flex-wrap items-center gap-1.5">
             {derivedPOs.map((n) => (
               <Chip key={n} size="sm" color="accent" variant="soft">
@@ -99,10 +93,10 @@ export default function CircuitOverview() {
             ))}
             {overrides.map((n) => (
               <Chip key={n} size="sm" color="warning" variant="soft">
-                <span className="font-mono">{n}</span> (marked)
+                <span className="font-mono">{n}</span> {t.overview.marked}
                 <button
                   type="button"
-                  aria-label={`Unmark ${n} as primary output`}
+                  aria-label={t.overview.unmark(n)}
                   className="ms-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   onClick={() => setPoOverride(n, false)}
                 >
@@ -124,12 +118,12 @@ export default function CircuitOverview() {
               isInvalid={!!error}
               className="max-w-56"
             >
-              <Label className="sr-only">Net to mark as a primary output</Label>
-              <Input placeholder="Mark a net as PO, e.g. 9" />
+              <Label className="sr-only">{t.overview.markLabel}</Label>
+              <Input placeholder={t.overview.markPlaceholder} />
               <FieldError>{error}</FieldError>
             </TextField>
             <Button type="submit" size="sm" variant="secondary" isDisabled={!query.trim()}>
-              Mark as PO
+              {t.overview.mark}
             </Button>
           </form>
         </div>

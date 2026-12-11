@@ -26,6 +26,7 @@ import {
   UNSETTLED,
 } from '../engine/index.js';
 import { ERR, PROTOCOL_VERSION, SimError } from './protocol.js';
+import { workerText as W } from '../i18n/en.js';
 
 /** Fixed zip timestamp (local constructor: fflate writes local-time DOS fields). */
 const ZIP_MTIME = new Date(2000, 0, 1, 0, 0, 0);
@@ -105,27 +106,25 @@ export function createSimHost() {
 
   const getCircuit = (key) => {
     const c = circuits.get(key);
-    if (!c) throw new SimError(ERR.UNKNOWN_CIRCUIT, `Circuit ${key} is not loaded in this worker.`);
+    if (!c) throw new SimError(ERR.UNKNOWN_CIRCUIT, W.circuitMissing(key));
     return c;
   };
   const getStimulus = (key) => {
     const s = stimuli.get(key);
-    if (!s)
-      throw new SimError(ERR.UNKNOWN_STIMULUS, `Stimulus ${key} is not loaded in this worker.`);
+    if (!s) throw new SimError(ERR.UNKNOWN_STIMULUS, W.stimulusMissing(key));
     return s;
   };
   const getRun = (key) => {
     const r = runs.get(key);
-    if (!r)
-      throw new SimError(ERR.UNKNOWN_RUN, 'These results are no longer in memory; run again.');
+    if (!r) throw new SimError(ERR.UNKNOWN_RUN, W.runGone);
     return r;
   };
   const needDelay = (run) => {
-    if (!run.gd) throw new SimError(ERR.BAD_REQUEST, 'This run has no gate-delay results.');
+    if (!run.gd) throw new SimError(ERR.BAD_REQUEST, W.noDelay);
     return run.gd;
   };
   const needTv = (run) => {
-    if (!run.tv) throw new SimError(ERR.BAD_REQUEST, 'This run has no true-value results.');
+    if (!run.tv) throw new SimError(ERR.BAD_REQUEST, W.noTrueValue);
     return run.tv;
   };
   /** Filtered trace rows, cached per run for the last filter. */
@@ -409,7 +408,7 @@ export function createSimHost() {
           return { start: a, total: s.rowCount, times, inputs };
         }
         default:
-          throw new SimError(ERR.BAD_REQUEST, `Unknown view "${view}".`);
+          throw new SimError(ERR.BAD_REQUEST, W.unknownView(view));
       }
     },
 

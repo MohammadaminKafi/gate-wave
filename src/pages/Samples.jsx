@@ -9,15 +9,14 @@ import SampleCard from '../components/samples/SampleCard.jsx';
 import SourcePreviewModal from '../components/samples/SourcePreviewModal.jsx';
 import BatchRun from '../components/samples/BatchRun.jsx';
 import { IconRefresh } from '../components/common/icons.jsx';
+import { RichText } from '../components/common/RichText.jsx';
+import { t } from '../i18n/en.js';
+
+const P = t.samples;
 
 let lastFallbackToast = -1;
 
-const SORTS = [
-  ['name', 'Name'],
-  ['size', 'Size'],
-  ['gates', 'Gates'],
-  ['pis', 'Inputs'],
-];
+const SORTS = ['name', 'size', 'gates', 'pis'].map((id) => [id, P.sorts[id]]);
 
 /** Listing + contents + statistics (computed in a worker). */
 async function loadAll(refresh) {
@@ -71,11 +70,11 @@ export default function Samples() {
     // Once per refresh (React StrictMode runs this loader twice in development).
     if (fallback && lastFallbackToast !== refreshes) {
       lastFallbackToast = refreshes;
-      const id = toast.warning('GitHub is unreachable', {
-        description: 'Showing the copies bundled with GateWave.',
+      const id = toast.warning(P.unreachable, {
+        description: P.unreachableBody,
         timeout: 8000,
         actionProps: {
-          children: 'Retry',
+          children: t.common.retry,
           onPress: () => (toast.close(id), setRefreshes((n) => n + 1)),
         },
       });
@@ -99,9 +98,9 @@ export default function Samples() {
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-wrap items-end gap-3">
         <div className="me-auto">
-          <h1 className="text-2xl font-semibold tracking-tight">Samples</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{P.title}</h1>
           <p className="text-sm text-muted">
-            The benchmark circuits of the course repository{' '}
+            {P.intro}{' '}
             <a
               className="underline"
               href={`https://github.com/${SAMPLE_SOURCE.owner}/${SAMPLE_SOURCE.repo}/tree/${SAMPLE_SOURCE.ref}/${SAMPLE_SOURCE.path}`}
@@ -110,19 +109,19 @@ export default function Samples() {
             >
               {SAMPLE_SOURCE.owner}/{SAMPLE_SOURCE.repo}/{SAMPLE_SOURCE.path}
             </a>
-            , fetched live from GitHub.
+            {P.introEnd}
           </p>
         </div>
         <SearchField value={query} onChange={setQuery} className="w-48">
-          <Label className="text-xs">Search</Label>
+          <Label className="text-xs">{P.search}</Label>
           <SearchField.Group>
             <SearchField.SearchIcon />
-            <SearchField.Input placeholder="file name" />
+            <SearchField.Input placeholder={P.searchPlaceholder} />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
         <Select value={sort} onChange={(v) => v && setSort(String(v))} className="w-36">
-          <Label className="text-xs">Sort by</Label>
+          <Label className="text-xs">{P.sortBy}</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
@@ -139,20 +138,17 @@ export default function Samples() {
           </Select.Popover>
         </Select>
         <Button variant="secondary" onPress={() => setRefreshes((n) => n + 1)} isPending={loading}>
-          <IconRefresh /> Refresh
+          <IconRefresh /> {P.refresh}
         </Button>
       </header>
       <p className="-mt-3 text-xs text-muted" aria-live="polite">
-        {loading && 'Loading the sample list…'}
+        {loading && P.loadingList}
         {data &&
-          `Listing: ${data.listing.origin === 'snapshot' ? 'bundled snapshot' : data.listing.origin === 'cached' ? 'cached' : 'live'}${synced ? ` · last synced ${synced.toLocaleString()}` : ''}`}
-        {error && `Could not load the samples: ${error.message}`}
+          `${P.listing(data.listing.origin)}${synced ? P.lastSynced(synced.toLocaleString()) : ''}`}
+        {error && P.loadFailed(error.message)}
       </p>
 
-      <section
-        aria-label="Course benchmark circuits"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-      >
+      <section aria-label={P.courseAria} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {files.map((f) => (
           <SampleCard
             key={f.name}
@@ -162,9 +158,7 @@ export default function Samples() {
             onPreview={() => setPreview(f)}
           />
         ))}
-        {data && files.length === 0 && (
-          <p className="text-sm text-muted">No sample matches “{query}”.</p>
-        )}
+        {data && files.length === 0 && <p className="text-sm text-muted">{P.noMatch(query)}</p>}
       </section>
 
       {data && <BatchRun files={data.files} />}
@@ -172,11 +166,10 @@ export default function Samples() {
       <section aria-labelledby="extras-title" className="flex flex-col gap-3">
         <div>
           <h2 id="extras-title" className="text-lg font-semibold">
-            Extra test circuits
+            {P.extrasTitle}
           </h2>
           <p className="text-sm text-muted">
-            Bundled with GateWave, <strong>not</strong> from the course repository: they cover
-            features the course files do not use.
+            <RichText text={P.extrasBody} />
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

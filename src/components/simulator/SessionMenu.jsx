@@ -7,6 +7,7 @@ import { listRecentFiles } from '../../services/storage.js';
 import { formatBytes } from '../../services/files.js';
 import { useSim } from '../../state/store.js';
 import { IconChevronDown, IconClock, IconDownload, IconUpload } from '../common/icons.jsx';
+import { t } from '../../i18n/en.js';
 
 /** Open files or a session, save the session, reopen recent files (spec §10, §11). */
 export default function SessionMenu() {
@@ -20,19 +21,19 @@ export default function SessionMenu() {
         onSelect={(list) => list && importFiles([...list], 'circuit')}
       >
         <Button size="sm" variant="secondary">
-          <IconUpload /> Open…
+          <IconUpload /> {t.session.open}
         </Button>
       </FileTrigger>
       <Button size="sm" variant="secondary" onPress={downloadSession} isDisabled={!hasInputs}>
-        <IconDownload /> Save session
+        <IconDownload /> {t.session.save}
       </Button>
       <Dropdown onOpenChange={(open) => open && listRecentFiles().then(setRecent)}>
         <Button size="sm" variant="ghost">
-          <IconClock /> Recent <IconChevronDown />
+          <IconClock /> {t.session.recent} <IconChevronDown />
         </Button>
         <Dropdown.Popover placement="bottom end" className="min-w-64">
           <Dropdown.Menu
-            aria-label="Recent files"
+            aria-label={t.session.recentAria}
             onAction={(key) => {
               const f = recent[Number(key)];
               if (!f) return;
@@ -45,10 +46,10 @@ export default function SessionMenu() {
             }}
           >
             <Dropdown.Section>
-              <Header>Recently loaded (this browser)</Header>
+              <Header>{t.session.recentHeader}</Header>
               {recent.length === 0 && (
-                <Dropdown.Item id="none" textValue="None" isDisabled>
-                  <Label>No recent files yet</Label>
+                <Dropdown.Item id="none" textValue={t.session.noRecent} isDisabled>
+                  <Label>{t.session.noRecent}</Label>
                 </Dropdown.Item>
               )}
               {recent.map((f, i) => (
@@ -59,7 +60,11 @@ export default function SessionMenu() {
                 >
                   <Label>{f.name}</Label>
                   <Description>
-                    {f.kind} · {formatBytes(f.text.length)} · {new Date(f.savedAt).toLocaleString()}
+                    {t.session.recentDetail(
+                      f.kind,
+                      formatBytes(f.text.length),
+                      new Date(f.savedAt).toLocaleString(),
+                    )}
                   </Description>
                 </Dropdown.Item>
               ))}

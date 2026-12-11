@@ -1,15 +1,14 @@
-/** Course and team information shown in the footer, the landing page and exports. */
+/** Course and author information shown in the footer, the landing page, Help and exports. */
 export const COURSE = {
   course: 'Testability',
   phase: 'Project Phase 1',
   instructor: 'Dr. Shahin Hessabi',
   semester: 'Semester 1, 1405–1406',
-  // Fill in before submission (spec §17).
-  team: [
-    { name: 'Student 1', number: '—' },
-    { name: 'Student 2', number: '—' },
-  ],
+  author: { name: 'Amin Kafi', number: '405207469' },
 };
+
+/** "Amin Kafi (405207469)" */
+export const authorLine = () => `${COURSE.author.name} (${COURSE.author.number})`;
 
 export const LINKS = {
   repo: 'https://github.com/MohammadaminKafi/gate-wave',

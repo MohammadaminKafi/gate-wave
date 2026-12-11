@@ -1,6 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { Card } from '@heroui/react';
-import { COURSE } from '../config/course.js';
+import { COURSE, authorLine } from '../config/course.js';
 import {
   IconChip,
   IconDownload,
@@ -10,8 +10,11 @@ import {
   IconTable,
   IconWave,
 } from '../components/common/icons.jsx';
+import { t } from '../i18n/en.js';
 
+const L = t.landing;
 const TRY_T = '/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1';
+const FEATURE_ICONS = [IconTable, IconWave, IconChip, IconSparkle, IconDownload, IconLayers];
 
 /** Small animated timing diagram (CSS; still under prefers-reduced-motion). */
 function HeroWave() {
@@ -23,12 +26,7 @@ function HeroWave() {
     { label: '11', d: 'M0 24 H200 M200 12 H440 V36 H560', u: [0, 200] },
   ];
   return (
-    <svg
-      viewBox="0 0 620 280"
-      className="h-auto w-full"
-      role="img"
-      aria-label="Animated timing diagram of a few nets"
-    >
+    <svg viewBox="0 0 620 280" className="h-auto w-full" role="img" aria-label={L.heroAria}>
       <defs>
         <pattern
           id="hero-hatch"
@@ -79,60 +77,25 @@ function HeroWave() {
   );
 }
 
-const FEATURES = [
-  {
-    Icon: IconTable,
-    title: 'True-value simulation',
-    text: 'Zero-delay evaluation of every vector, with every net and output reported.',
-  },
-  {
-    Icon: IconWave,
-    title: 'Event-driven gate delays',
-    text: 'Transport delays, a time-ordered event queue and simultaneous changes handled correctly.',
-  },
-  {
-    Icon: IconChip,
-    title: 'Four-valued logic',
-    text: '0, 1, U and Z interpreted like an HDL, for every gate type and any number of inputs.',
-  },
-  {
-    Icon: IconSparkle,
-    title: 'Runs in your browser',
-    text: 'Parsing and simulation run in Web Workers. No server; your files never leave the page.',
-  },
-  {
-    Icon: IconDownload,
-    title: 'Import and export',
-    text: 'Drop or paste files; export TXT, CSV, JSON, VCD, SVG, sessions and a report pack.',
-  },
-  {
-    Icon: IconLayers,
-    title: 'Course samples',
-    text: 'The benchmark circuits load straight from the course GitHub repository.',
-  },
-];
-
 export default function Landing() {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-16 px-4 py-12">
       <section className="grid items-center gap-10 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-            Gate<span className="text-accent">Wave</span>
+            {L.titleStart}
+            <span className="text-accent">{L.titleEnd}</span>
           </h1>
-          <p className="max-w-xl text-lg text-muted">
-            A structural logic simulator for .isc combinational circuits: true-value and
-            event-driven gate-delay simulation, entirely in your browser.
-          </p>
+          <p className="max-w-xl text-lg text-muted">{L.lead}</p>
           <div className="flex flex-wrap gap-3">
             <RouterLink to={TRY_T} className="button button--primary button--lg">
-              <IconPlay /> Try circuit t now
+              <IconPlay /> {L.tryT}
             </RouterLink>
             <RouterLink to="/simulate" className="button button--secondary button--lg">
-              Open simulator
+              {L.openSimulator}
             </RouterLink>
             <RouterLink to="/samples" className="button button--ghost button--lg">
-              Browse samples
+              {L.browseSamples}
             </RouterLink>
           </div>
         </div>
@@ -143,39 +106,32 @@ export default function Landing() {
 
       <section aria-labelledby="features-title">
         <h2 id="features-title" className="mb-4 text-xl font-semibold">
-          What it does
+          {L.featuresTitle}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ Icon, title, text }) => (
-            <Card key={title}>
-              <Card.Header>
-                <span className="mb-2 grid size-9 place-items-center rounded-lg bg-accent-soft text-accent">
-                  <Icon className="size-5" />
-                </span>
-                <Card.Title>{title}</Card.Title>
-                <Card.Description>{text}</Card.Description>
-              </Card.Header>
-            </Card>
-          ))}
+          {L.features.map(([title, text], i) => {
+            const Icon = FEATURE_ICONS[i];
+            return (
+              <Card key={title}>
+                <Card.Header>
+                  <span className="mb-2 grid size-9 place-items-center rounded-lg bg-accent-soft text-accent">
+                    <Icon className="size-5" />
+                  </span>
+                  <Card.Title>{title}</Card.Title>
+                  <Card.Description>{text}</Card.Description>
+                </Card.Header>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
       <section aria-labelledby="how-title">
         <h2 id="how-title" className="mb-4 text-xl font-semibold">
-          How it works
+          {L.howTitle}
         </h2>
         <ol className="grid gap-4 md:grid-cols-3">
-          {[
-            ['Load a circuit', 'Drop a .isc file, paste it, or pick one of the course samples.'],
-            [
-              'Load or generate a stimulus',
-              'Use your waveform or test patterns, or generate the PDF example, random, exhaustive or walking-one vectors.',
-            ],
-            [
-              'Run and export',
-              'Read the outputs, the time trace and the waveforms; download any of them or a full report pack.',
-            ],
-          ].map(([title, text], i) => (
+          {L.steps.map(([title, text], i) => (
             <li key={title} className="flex gap-3 rounded-2xl border border-separator p-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground">
                 {i + 1}
@@ -190,15 +146,20 @@ export default function Landing() {
       </section>
 
       <section
-        aria-label="Course"
+        aria-label={L.courseAria}
         className="rounded-2xl border border-separator bg-surface-secondary/50 p-6 text-sm"
       >
         <p className="font-medium">
-          {COURSE.course} — {COURSE.phase}
+          {COURSE.course}
+          {t.common.separator}
+          {COURSE.phase}
         </p>
         <p className="text-muted">
-          {COURSE.instructor} · {COURSE.semester} · Team:{' '}
-          {COURSE.team.map((m) => m.name).join(', ')}
+          {COURSE.instructor}
+          {t.common.separator}
+          {COURSE.semester}
+          {t.common.separator}
+          {L.byline(authorLine())}
         </p>
       </section>
     </div>

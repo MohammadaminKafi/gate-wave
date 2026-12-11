@@ -4,19 +4,21 @@ import { getSimSession } from '../../workers/simClient.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { ValueBadge } from '../common/ValueBadge.jsx';
 import Pager from './Pager.jsx';
+import { t } from '../../i18n/en.js';
 
 const PAGE = 25;
 /** Above this many POs the tables show one compact "PO vector" column instead of a column each. */
 const PO_COLUMNS_MAX = 16;
 const chars = (values) => Array.from(values, (v) => '01UZ'[v]).join('');
-const STATUS = ['settled', 'did not settle before the next input', 'incomplete (run stopped)'];
 const fmt = (n) => Number(n).toLocaleString('en');
+const S = t.summary;
+const DASH = t.common.dash;
 
 function PoHeader({ names }) {
   if (names.length > PO_COLUMNS_MAX) {
     return [
       <Table.Column key="po-vector" id="po-vector">
-        PO vector ({names.length} outputs)
+        {S.poVector(names.length)}
       </Table.Column>,
     ];
   }
@@ -64,20 +66,20 @@ function TrueValueTable({ result, poNames }) {
     <div className="flex flex-col gap-2">
       <Table>
         <Table.ScrollContainer>
-          <Table.Content aria-label="Primary outputs per vector (true value)" className="min-w-max">
+          <Table.Content aria-label={S.tvAria} className="min-w-max">
             <Table.Header>
               <Table.Column isRowHeader id="vector">
-                Vector
+                {S.vector}
               </Table.Column>
-              <Table.Column id="time">Time</Table.Column>
-              <Table.Column id="input">Input</Table.Column>
+              <Table.Column id="time">{S.time}</Table.Column>
+              <Table.Column id="input">{S.input}</Table.Column>
               {PoHeader({ names: poNames })}
             </Table.Header>
             <Table.Body items={rows}>
               {(r) => (
                 <Table.Row id={r.id}>
                   <Table.Cell>{r.id + 1}</Table.Cell>
-                  <Table.Cell className="tabular">{r.time ?? '–'}</Table.Cell>
+                  <Table.Cell className="tabular">{r.time ?? DASH}</Table.Cell>
                   <Table.Cell className="font-mono">{r.input}</Table.Cell>
                   {PoCells({ id: r.id, values: r.po, names: poNames })}
                 </Table.Row>
@@ -92,7 +94,7 @@ function TrueValueTable({ result, poNames }) {
           pageSize={PAGE}
           total={summary.rowCount}
           onPage={setPage}
-          unit="vectors"
+          unit={S.vectorsUnit}
         />
       )}
     </div>
@@ -119,15 +121,15 @@ function SettleTable({ result, poNames }) {
     <div className="flex flex-col gap-2">
       <Table>
         <Table.ScrollContainer>
-          <Table.Content aria-label="Settle report per vector (gate delay)" className="min-w-max">
+          <Table.Content aria-label={S.settleAria} className="min-w-max">
             <Table.Header>
               <Table.Column isRowHeader id="vector">
-                Vector
+                {S.vector}
               </Table.Column>
-              <Table.Column id="time">Applied at</Table.Column>
-              <Table.Column id="input">Input</Table.Column>
-              <Table.Column id="last">Last change</Table.Column>
-              <Table.Column id="status">Status</Table.Column>
+              <Table.Column id="time">{S.appliedAt}</Table.Column>
+              <Table.Column id="input">{S.input}</Table.Column>
+              <Table.Column id="last">{S.lastChange}</Table.Column>
+              <Table.Column id="status">{S.status}</Table.Column>
               {PoHeader({ names: poNames })}
             </Table.Header>
             <Table.Body items={rows}>
@@ -136,10 +138,10 @@ function SettleTable({ result, poNames }) {
                   <Table.Cell>{r.id + 1}</Table.Cell>
                   <Table.Cell className="tabular">{r.time}</Table.Cell>
                   <Table.Cell className="font-mono">{r.input}</Table.Cell>
-                  <Table.Cell className="tabular">{r.last < 0 ? '–' : r.last}</Table.Cell>
+                  <Table.Cell className="tabular">{r.last < 0 ? DASH : r.last}</Table.Cell>
                   <Table.Cell>
                     <Chip size="sm" variant="soft" color={r.state === 0 ? 'success' : 'warning'}>
-                      {STATUS[r.state]}
+                      {S.states[r.state]}
                     </Chip>
                   </Table.Cell>
                   {PoCells({ id: r.id, values: r.po, names: poNames })}
@@ -149,17 +151,14 @@ function SettleTable({ result, poNames }) {
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
-      <p className="text-xs text-muted">
-        PO columns show the outputs at the end of each vector&apos;s window, just before the next
-        vector is applied.
-      </p>
+      <p className="text-xs text-muted">{S.endOfWindow}</p>
       {summary.rowCount > PAGE && (
         <Pager
           page={page}
           pageSize={PAGE}
           total={summary.rowCount}
           onPage={setPage}
-          unit="vectors"
+          unit={S.vectorsUnit}
         />
       )}
     </div>
@@ -204,55 +203,45 @@ export default function SummaryTab({ result, netTable }) {
         <Alert status={summary.consistent ? 'success' : 'danger'}>
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>
-              {summary.consistent
-                ? 'Final state = true value of the last vector ✓'
-                : 'Final state differs from the true value of the last vector'}
-            </Alert.Title>
-            <Alert.Description>
-              The gate-delay run ended in the same state as a zero-delay evaluation of vector{' '}
-              {summary.rowCount} (spec invariant AT-11).
-            </Alert.Description>
+            <Alert.Title>{summary.consistent ? S.consistent : S.inconsistent}</Alert.Title>
+            <Alert.Description>{S.consistencyBody(summary.rowCount)}</Alert.Description>
           </Alert.Content>
         </Alert>
       )}
       {d && (
         <Card>
           <Card.Header>
-            <Card.Title>Gate delay (transport)</Card.Title>
+            <Card.Title>{S.delayTitle}</Card.Title>
             <Card.Description>
               {d.status === 'capped'
-                ? `Stopped at t=${d.stoppedAt}: ${d.stoppedBy === 'maxEvents' ? 'event' : 'trace row'} limit reached. Results are partial.`
+                ? S.capped(d.stoppedAt, d.stoppedBy)
                 : d.settleTime < 0
-                  ? 'No value changed.'
-                  : `Settled at t=${d.settleTime} after ${fmt(d.changes)} changes.`}
-              {d.autoSpaced &&
-                ` Rows had no time column and were applied every ${summary.options.autoSpacing} units.`}
+                  ? S.noChange
+                  : S.settled(d.settleTime, d.changes)}
+              {d.autoSpaced && S.autoSpaced(summary.options.autoSpacing)}
             </Card.Description>
           </Card.Header>
           <Card.Content className="gap-4">
             <div>
-              <p className="mb-2 text-sm font-medium">Final primary outputs</p>
+              <p className="mb-2 text-sm font-medium">{S.finalOutputs}</p>
               <FinalPOs result={result} poNames={poNames} />
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-xs text-muted">Events processed</dt>
+                <dt className="text-xs text-muted">{S.eventsProcessed}</dt>
                 <dd className="tabular">{fmt(d.stats.eventsProcessed)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Max queue size</dt>
+                <dt className="text-xs text-muted">{S.maxQueue}</dt>
                 <dd className="tabular">{fmt(d.stats.maxQueueSize)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Trace rows</dt>
+                <dt className="text-xs text-muted">{S.traceRows}</dt>
                 <dd className="tabular">{fmt(d.changes)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Wall-clock time</dt>
-                <dd className="tabular">
-                  {d.stats.wallMs != null ? `${d.stats.wallMs.toFixed(1)} ms` : '–'}
-                </dd>
+                <dt className="text-xs text-muted">{S.wallClock}</dt>
+                <dd className="tabular">{d.stats.wallMs != null ? S.ms(d.stats.wallMs) : DASH}</dd>
               </div>
             </dl>
             <SettleTable result={result} poNames={poNames} />
@@ -262,10 +251,8 @@ export default function SummaryTab({ result, netTable }) {
       {summary.tv && (
         <Card>
           <Card.Header>
-            <Card.Title>True value</Card.Title>
-            <Card.Description>
-              Primary outputs of each vector, evaluated with zero delay.
-            </Card.Description>
+            <Card.Title>{S.tvTitle}</Card.Title>
+            <Card.Description>{S.tvBody}</Card.Description>
           </Card.Header>
           <Card.Content>
             <TrueValueTable result={result} poNames={poNames} />

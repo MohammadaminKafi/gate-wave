@@ -3,8 +3,10 @@ import { useShallow } from 'zustand/shallow';
 import { useSim } from '../../state/store.js';
 import { DiagnosticList } from '../common/DiagnosticList.jsx';
 import { IconError, IconInfo, IconWarning } from '../common/icons.jsx';
+import { t } from '../../i18n/en.js';
 
-const SLOT_LABEL = { circuit: 'Circuit', waveform: 'Input waveform', patterns: 'Test patterns' };
+const D = t.diagnosticsPanel;
+const SLOT_LABEL = D.slotLabels;
 const LOG_ICON = { error: IconError, warning: IconWarning, info: IconInfo };
 const LOG_COLOR = { error: 'text-danger', warning: 'text-warning', info: 'text-muted' };
 
@@ -23,15 +25,13 @@ export default function DiagnosticsPanel() {
   return (
     <div className="flex flex-col gap-4">
       {sections.length === 0 && runDiagnostics.length === 0 && (
-        <p className="text-sm text-muted">No parser or run diagnostics.</p>
+        <p className="text-sm text-muted">{D.none}</p>
       )}
       {sections.map(({ id, slot }) => (
         <Card key={id}>
           <Card.Header>
-            <Card.Title>
-              {SLOT_LABEL[id]}: {slot.name}
-            </Card.Title>
-            <Card.Description>Select an entry to open the editor at that line.</Card.Description>
+            <Card.Title>{D.title(SLOT_LABEL[id], slot.name)}</Card.Title>
+            <Card.Description>{D.selectHint}</Card.Description>
           </Card.Header>
           <Card.Content>
             {slot.error && <p className="text-sm text-danger">{slot.error}</p>}
@@ -45,7 +45,7 @@ export default function DiagnosticsPanel() {
       {runDiagnostics.length > 0 && (
         <Card>
           <Card.Header>
-            <Card.Title>Last run</Card.Title>
+            <Card.Title>{D.lastRun}</Card.Title>
           </Card.Header>
           <Card.Content>
             <DiagnosticList diagnostics={runDiagnostics} />
@@ -54,12 +54,12 @@ export default function DiagnosticsPanel() {
       )}
       <Card>
         <Card.Header>
-          <Card.Title>Log</Card.Title>
-          <Card.Description>Parsing, runs and timings in this session.</Card.Description>
+          <Card.Title>{D.log}</Card.Title>
+          <Card.Description>{D.logHint}</Card.Description>
         </Card.Header>
         <Card.Content>
           {log.length === 0 ? (
-            <p className="text-sm text-muted">Nothing yet.</p>
+            <p className="text-sm text-muted">{D.nothing}</p>
           ) : (
             <ol className="max-h-80 overflow-auto font-mono text-xs" aria-live="polite">
               {[...log].reverse().map((e) => {
@@ -71,7 +71,7 @@ export default function DiagnosticsPanel() {
                   >
                     <Icon
                       className={`mt-0.5 size-3.5 shrink-0 ${LOG_COLOR[e.level]}`}
-                      aria-label={e.level}
+                      aria-label={t.severity[e.level] ?? e.level}
                       role="img"
                     />
                     <time className="shrink-0 text-muted" dateTime={new Date(e.at).toISOString()}>

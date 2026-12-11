@@ -19,9 +19,10 @@ import { Empty } from '../common/Empty.jsx';
 import { IconDownload } from '../common/icons.jsx';
 import Pager from './Pager.jsx';
 import { searchNets } from './netSearch.js';
+import { t } from '../../i18n/en.js';
 
 const GROUP_PAGE = 100;
-const KIND_TAG = ['PI', '', 'branch'];
+const T = t.trace;
 
 function Toggle({ label, isSelected, onChange }) {
   return (
@@ -58,8 +59,8 @@ function NetCell({ net, table }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="font-mono">{table?.names[net] ?? net}</span>
-      {kind !== 1 && <span className="text-xs text-muted">{KIND_TAG[kind]}</span>}
-      {table?.isPO[net] ? <span className="text-xs font-medium text-accent">PO</span> : null}
+      {kind !== 1 && <span className="text-xs text-muted">{T.kindTags[kind]}</span>}
+      {table?.isPO[net] ? <span className="text-xs font-medium text-accent">{T.po}</span> : null}
     </span>
   );
 }
@@ -80,9 +81,9 @@ function FlatRows({ runKey, filter, filterKey, table, pageSize }) {
   );
   const rows = useMemo(() => {
     if (!data) return [];
-    return Array.from(data.time, (t, i) => ({
+    return Array.from(data.time, (time, i) => ({
       id: data.start + i,
-      time: t,
+      time,
       net: data.net[i],
       old: data.old[i],
       new: data.new[i],
@@ -98,7 +99,7 @@ function FlatRows({ runKey, filter, filterKey, table, pageSize }) {
 
   if (!data) return <Skeleton className="h-96 rounded-xl" />;
   if (data.total === 0) {
-    return <Empty title="No changes match these filters" />;
+    return <Empty title={T.noMatch} />;
   }
   return (
     <div className={`flex flex-col gap-2 ${stale ? 'opacity-70' : ''}`}>
@@ -106,21 +107,21 @@ function FlatRows({ runKey, filter, filterKey, table, pageSize }) {
         <Table>
           <Table.ScrollContainer>
             <Table.Content
-              aria-label="Time trace"
+              aria-label={T.aria}
               className="h-[min(60vh,560px)] min-w-[420px] overflow-auto"
             >
               <Table.Header className="h-full w-full">
                 <Table.Column id="row" minWidth={70}>
-                  #
+                  {T.rowNumber}
                 </Table.Column>
                 <Table.Column id="time" isRowHeader minWidth={90}>
-                  Time
+                  {T.time}
                 </Table.Column>
                 <Table.Column id="net" minWidth={140}>
-                  Net
+                  {T.net}
                 </Table.Column>
                 <Table.Column id="change" minWidth={140}>
-                  Old → new
+                  {T.change}
                 </Table.Column>
               </Table.Header>
               <Table.Body items={rows}>
@@ -149,12 +150,8 @@ function FlatRows({ runKey, filter, filterKey, table, pageSize }) {
         pageSize={pageSize}
         total={data.total}
         onPage={(p) => setPage({ key: filterKey, n: p })}
-        unit="changes"
-        extra={
-          data.total !== data.totalUnfiltered
-            ? ` (filtered from ${data.totalUnfiltered.toLocaleString('en')})`
-            : ''
-        }
+        unit={T.unit}
+        extra={data.total !== data.totalUnfiltered ? T.filteredFrom(data.totalUnfiltered) : ''}
       />
       <form
         className="flex items-end gap-2"
@@ -163,9 +160,9 @@ function FlatRows({ runKey, filter, filterKey, table, pageSize }) {
           jump();
         }}
       >
-        <TimeField label="Go to time" value={goto} onChange={setGoto} />
+        <TimeField label={T.goTo} value={goto} onChange={setGoto} />
         <Button type="submit" size="sm" variant="secondary" isDisabled={goto == null}>
-          Go
+          {T.go}
         </Button>
       </form>
     </div>
@@ -185,9 +182,9 @@ function GroupedRows({ runKey, filter, filterKey, table }) {
     }),
   );
   if (!data) return <Skeleton className="h-96 rounded-xl" />;
-  const groups = Array.from(data.time, (t, i) => ({
+  const groups = Array.from(data.time, (time, i) => ({
     id: data.start + i,
-    time: t,
+    time,
     from: data.offsets[i],
     to: data.offsets[i + 1],
     more: data.truncated[i],
@@ -196,12 +193,12 @@ function GroupedRows({ runKey, filter, filterKey, table }) {
     <div className={`flex flex-col gap-2 ${stale ? 'opacity-70' : ''}`}>
       <Table>
         <Table.ScrollContainer>
-          <Table.Content aria-label="Time trace grouped by time" className="min-w-[420px]">
+          <Table.Content aria-label={T.groupedAria} className="min-w-[420px]">
             <Table.Header>
               <Table.Column id="time" isRowHeader minWidth={80}>
-                Time
+                {T.time}
               </Table.Column>
-              <Table.Column id="changes">Changes (net: old → new)</Table.Column>
+              <Table.Column id="changes">{T.changes}</Table.Column>
             </Table.Header>
             <Table.Body items={groups}>
               {(g) => (
@@ -220,7 +217,7 @@ function GroupedRows({ runKey, filter, filterKey, table }) {
                           </span>
                         );
                       })}
-                      {g.more > 0 && <span className="text-xs text-muted">…and {g.more} more</span>}
+                      {g.more > 0 && <span className="text-xs text-muted">{T.more(g.more)}</span>}
                     </span>
                   </Table.Cell>
                 </Table.Row>
@@ -234,7 +231,7 @@ function GroupedRows({ runKey, filter, filterKey, table }) {
         pageSize={GROUP_PAGE}
         total={data.total}
         onPage={(p) => setPage({ key: filterKey, n: p })}
-        unit="time steps"
+        unit={T.stepsUnit}
       />
     </div>
   );
@@ -259,30 +256,30 @@ export default function TraceTable({ result, netTable }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <Toggle label="Hide branches" isSelected={hideBranches} onChange={setHideBranches} />
-        <Toggle label="POs only" isSelected={poOnly} onChange={setPoOnly} />
-        <Toggle label="Group by time" isSelected={grouped} onChange={setGrouped} />
+        <Toggle label={T.hideBranches} isSelected={hideBranches} onChange={setHideBranches} />
+        <Toggle label={T.poOnly} isSelected={poOnly} onChange={setPoOnly} />
+        <Toggle label={T.groupByTime} isSelected={grouped} onChange={setGrouped} />
         <SearchField value={query} onChange={setQuery} className="w-44">
-          <Label className="text-xs">Net</Label>
+          <Label className="text-xs">{T.net}</Label>
           <SearchField.Group>
             <SearchField.SearchIcon />
-            <SearchField.Input placeholder="name or alias" />
+            <SearchField.Input placeholder={T.netPlaceholder} />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
-        <TimeField label="From t" value={t0} onChange={setT0} />
-        <TimeField label="To t" value={t1} onChange={setT1} />
+        <TimeField label={T.from} value={t0} onChange={setT0} />
+        <TimeField label={T.to} value={t1} onChange={setT1} />
         <Button
           size="sm"
           variant="ghost"
           className="ms-auto"
           onPress={() => exportResult('delay-csv', { filter: active ? filter : null })}
         >
-          <IconDownload /> {active ? 'Export filtered CSV' : 'Export CSV'}
+          <IconDownload /> {active ? T.exportFiltered : T.exportAll}
         </Button>
       </div>
       {nets && nets.length === 0 ? (
-        <Empty title={`No net matches “${query}”`} />
+        <Empty title={T.noNet(query)} />
       ) : grouped ? (
         <GroupedRows
           runKey={result.runKey}

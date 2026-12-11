@@ -1,5 +1,6 @@
 import { Button, Modal } from '@heroui/react';
 import { downloadFile } from '../../services/files.js';
+import { t } from '../../i18n/en.js';
 
 /** Read-only source preview with line numbers. */
 export default function SourcePreviewModal({ file, onClose }) {
@@ -28,9 +29,9 @@ export default function SourcePreviewModal({ file, onClose }) {
                 variant="secondary"
                 onPress={() => downloadFile(file.text, file.name, 'text/plain')}
               >
-                Download
+                {t.common.download}
               </Button>
-              <Button slot="close">Close</Button>
+              <Button slot="close">{t.common.close}</Button>
             </Modal.Footer>
           </Modal.Dialog>
         )}

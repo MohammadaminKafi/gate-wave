@@ -4,8 +4,7 @@ import { runBlocker, useSim } from '../../state/store.js';
 import { cancelSimulation, runSimulation } from '../../state/actions.js';
 import { IconPlay, IconSliders, IconStop } from '../common/icons.jsx';
 import { modKey } from '../../hooks/useShortcuts.js';
-
-const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('en'));
+import { t } from '../../i18n/en.js';
 
 function Progress({ run }) {
   const p = run.progress;
@@ -14,7 +13,7 @@ function Progress({ run }) {
   return (
     <div className="flex flex-col gap-1" aria-live="polite">
       <ProgressBar
-        aria-label="Simulation progress"
+        aria-label={t.run.progressAria}
         isIndeterminate={!determinate}
         value={value}
         size="sm"
@@ -24,10 +23,9 @@ function Progress({ run }) {
         </ProgressBar.Track>
       </ProgressBar>
       <p className="text-xs text-muted tabular">
-        {!p && 'Starting…'}
-        {p?.phase === 'true-value' && `True value: ${fmt(p.rowsDone)} / ${fmt(p.rowCount)} vectors`}
-        {p?.phase === 'gate-delay' &&
-          `t = ${fmt(p.simTime)} · ${fmt(p.eventsProcessed)} events · queue ${fmt(p.queueSize)} · ${fmt(p.traceRows)} trace rows`}
+        {!p && t.run.starting}
+        {p?.phase === 'true-value' && t.run.progressTv(p.rowsDone, p.rowCount)}
+        {p?.phase === 'gate-delay' && t.run.progressDelay(p)}
       </p>
     </div>
   );
@@ -46,14 +44,14 @@ export default function RunToolbar({ onOpenSettings }) {
 
   return (
     <section
-      aria-label="Run"
+      aria-label={t.run.region}
       className="flex flex-col gap-3 rounded-2xl border border-separator bg-surface p-3"
     >
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted">Stimulus</Label>
+          <Label className="text-xs text-muted">{t.run.stimulus}</Label>
           <ToggleButtonGroup
-            aria-label="Stimulus source"
+            aria-label={t.run.stimulusAria}
             selectionMode="single"
             disallowEmptySelection
             size="sm"
@@ -67,17 +65,17 @@ export default function RunToolbar({ onOpenSettings }) {
                 });
             }}
           >
-            <ToggleButton id="waveform">Input waveform</ToggleButton>
+            <ToggleButton id="waveform">{t.run.waveform}</ToggleButton>
             <ToggleButton id="patterns">
               <ToggleButtonGroup.Separator />
-              Test patterns
+              {t.run.patterns}
             </ToggleButton>
           </ToggleButtonGroup>
         </div>
         <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted">Mode</Label>
+          <Label className="text-xs text-muted">{t.run.mode}</Label>
           <ToggleButtonGroup
-            aria-label="Simulation mode"
+            aria-label={t.run.modeAria}
             selectionMode="single"
             disallowEmptySelection
             size="sm"
@@ -87,14 +85,14 @@ export default function RunToolbar({ onOpenSettings }) {
               if (v) useSim.setState({ mode: String(v) });
             }}
           >
-            <ToggleButton id="tv">True value</ToggleButton>
+            <ToggleButton id="tv">{t.run.tv}</ToggleButton>
             <ToggleButton id="delay">
               <ToggleButtonGroup.Separator />
-              Gate delay
+              {t.run.delay}
             </ToggleButton>
             <ToggleButton id="both">
               <ToggleButtonGroup.Separator />
-              Both
+              {t.run.both}
             </ToggleButton>
           </ToggleButtonGroup>
         </div>
@@ -103,13 +101,13 @@ export default function RunToolbar({ onOpenSettings }) {
             variant="ghost"
             size="sm"
             onPress={onOpenSettings}
-            aria-label="Simulation settings"
+            aria-label={t.run.settingsAria}
           >
-            <IconSliders /> Settings
+            <IconSliders /> {t.run.settings}
           </Button>
           {running ? (
             <Button variant="danger" onPress={() => cancelSimulation()}>
-              <IconStop /> Cancel <Kbd className="ms-1">Esc</Kbd>
+              <IconStop /> {t.run.cancel} <Kbd className="ms-1">{t.run.cancelKey}</Kbd>
             </Button>
           ) : (
             <Button
@@ -118,7 +116,8 @@ export default function RunToolbar({ onOpenSettings }) {
               className={blocker ? 'opacity-60' : ''}
               aria-describedby={blocker ? 'run-blocker' : undefined}
             >
-              <IconPlay /> Run <Kbd className="ms-1 hidden sm:inline-flex">{modKey()}+Enter</Kbd>
+              <IconPlay /> {t.run.run}{' '}
+              <Kbd className="ms-1 hidden sm:inline-flex">{modKey()}+Enter</Kbd>
             </Button>
           )}
         </div>

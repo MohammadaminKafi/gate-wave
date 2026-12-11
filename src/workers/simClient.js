@@ -9,6 +9,7 @@
 import { createSimWorker } from '#platform/workerFactory.js';
 import { createInlineWorker } from './inlineWorker.js';
 import { ERR, SimError } from './protocol.js';
+import { workerText as W } from '../i18n/en.js';
 
 let workerFactory = createSimWorker;
 let forceInline = false;
@@ -32,14 +33,9 @@ export class WorkerClient {
     this.worker.onmessage = (e) => this.#onMessage(e.data);
     this.worker.onerror = (e) => {
       e?.preventDefault?.();
-      this.#crash(
-        new SimError(ERR.CRASH, `The simulation worker stopped: ${e?.message || 'unknown error'}.`),
-      );
+      this.#crash(new SimError(ERR.CRASH, W.stopped(e?.message)));
     };
-    this.worker.onmessageerror = () =>
-      this.#crash(
-        new SimError(ERR.CRASH, 'The simulation worker sent a message that could not be read.'),
-      );
+    this.worker.onmessageerror = () => this.#crash(new SimError(ERR.CRASH, W.unreadable));
   }
 
   /**
@@ -47,8 +43,7 @@ export class WorkerClient {
    * @param {{ onProgress?: (p: object) => void, transfer?: Transferable[] }} [opts]
    */
   request(type, payload, { onProgress, transfer } = {}) {
-    if (this.dead)
-      return Promise.reject(new SimError(ERR.CRASH, 'The simulation worker is not running.'));
+    if (this.dead) return Promise.reject(new SimError(ERR.CRASH, W.notRunning));
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject, onProgress });
@@ -62,7 +57,7 @@ export class WorkerClient {
   }
 
   /** Stops the worker immediately and rejects every pending request with `code`. */
-  terminate(code = ERR.CANCELLED, message = 'Cancelled.') {
+  terminate(code = ERR.CANCELLED, message = W.cancelled) {
     if (this.dead) return;
     this.dead = true;
     try {
@@ -87,7 +82,7 @@ export class WorkerClient {
       entry.reject(
         new SimError(
           msg.payload?.code ?? ERR.ENGINE,
-          msg.payload?.message ?? 'Error',
+          msg.payload?.message ?? W.error,
           msg.payload?.diagnostics,
         ),
       );
@@ -227,7 +222,7 @@ export class SimSession {
     if (this.registered.get(circuit.key) === circuit.rev && this.active && !this.active.dead)
       return;
     const res = await this.parseCircuit(circuit);
-    if (!res.ok) throw new SimError(ERR.UNKNOWN_CIRCUIT, 'The circuit has errors.');
+    if (!res.ok) throw new SimError(ERR.UNKNOWN_CIRCUIT, W.circuitErrors);
   }
 
   generate(circuit, opts) {
@@ -276,7 +271,7 @@ export class SimSession {
         text: circuit.text,
         fileName: circuit.name,
       });
-      if (!c.ok) throw new SimError(ERR.UNKNOWN_CIRCUIT, 'The circuit has errors.', c.diagnostics);
+      if (!c.ok) throw new SimError(ERR.UNKNOWN_CIRCUIT, W.circuitErrors, c.diagnostics);
       const s = await runner.request('parseStimulus', {
         key: stimulus.key,
         circuitKey: circuit.key,
@@ -284,8 +279,7 @@ export class SimSession {
         kind: stimulus.kind,
         name: stimulus.name,
       });
-      if (!s.ok)
-        throw new SimError(ERR.UNKNOWN_STIMULUS, 'The stimulus has errors.', s.diagnostics);
+      if (!s.ok) throw new SimError(ERR.UNKNOWN_STIMULUS, W.stimulusErrors, s.diagnostics);
       const summary = await runner.request(
         'run',
         { key: runKey, circuitKey: circuit.key, stimulusKey: stimulus.key, mode, options },
@@ -301,7 +295,7 @@ export class SimSession {
         [stimulus.key, stimulus.rev],
       ]);
       this.generation++;
-      old?.terminate(ERR.REPLACED, 'Replaced by a newer run.');
+      old?.terminate(ERR.REPLACED, W.replaced);
       this.#emit('generation', { generation: this.generation });
       return { summary, generation: this.generation };
     } catch (e) {
@@ -314,7 +308,7 @@ export class SimSession {
   /** Stops the running simulation (if any). Returns true when something was cancelled. */
   cancelRun() {
     if (!this.runner || this.runner.dead) return false;
-    this.runner.terminate(ERR.CANCELLED, 'Simulation cancelled.');
+    this.runner.terminate(ERR.CANCELLED, W.runCancelled);
     this.runner = null;
     return true;
   }
@@ -329,7 +323,7 @@ export class SimSession {
       try {
         return await job(client);
       } finally {
-        client.terminate(ERR.REPLACED, 'Done.');
+        client.terminate(ERR.REPLACED, W.done);
       }
     });
   }

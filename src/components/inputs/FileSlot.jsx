@@ -32,71 +32,67 @@ import {
   IconUpload,
 } from '../common/icons.jsx';
 import UrlDialog from './UrlDialog.jsx';
+import { t } from '../../i18n/en.js';
 
 const ACCEPT = {
   circuit: ['.isc', '.txt', '.json'],
   waveform: ['.vec', '.txt', '.stim', '.json'],
   patterns: ['.vec', '.txt', '.stim', '.pat', '.json'],
 };
+const SEP = t.common.separator;
 
 export function SlotStatusChip({ slot }) {
   const c = countBySeverity(slot.diagnostics);
   switch (slot.status) {
     case 'empty':
-      return <Chip size="sm">No file</Chip>;
+      return <Chip size="sm">{t.slot.noFile}</Chip>;
     case 'loading':
     case 'parsing':
       return (
         <Chip size="sm">
-          <Spinner size="sm" className="me-1 size-3" /> Checking…
+          <Spinner size="sm" className="me-1 size-3" /> {t.slot.checking}
         </Chip>
       );
     case 'waiting':
       return (
         <Chip size="sm" color="warning" variant="soft">
-          Waiting for a valid circuit
+          {t.slot.waiting}
         </Chip>
       );
     case 'invalid':
       return (
         <Chip size="sm" color="danger" variant="soft">
-          {c.error ? `${c.error} error${c.error > 1 ? 's' : ''}` : 'Error'}
+          {c.error ? t.slot.errors(c.error) : t.slot.error}
         </Chip>
       );
     case 'warnings':
       return (
         <Chip size="sm" color="warning" variant="soft">
-          Valid · {c.warning} warning{c.warning > 1 ? 's' : ''}
+          {t.slot.validWarnings(c.warning)}
         </Chip>
       );
     default:
       return (
         <Chip size="sm" color="success" variant="soft">
-          Valid
+          {t.slot.valid}
         </Chip>
       );
   }
 }
 
-const ORIGIN_LABEL = { live: 'Live', cached: 'Cached', snapshot: 'Snapshot', bundled: 'Bundled' };
-
 function SlotSummary({ slotId, slot }) {
   const s = slot.summary;
   if (!s) return null;
-  if (slotId === 'circuit') {
-    const st = s.stats;
-    return (
-      <p className="text-xs text-muted">
-        {st.pis} PI · {st.pos} PO · {st.gates} gates · {st.stems} stems / {st.branches} branches
-      </p>
-    );
-  }
+  if (slotId === 'circuit')
+    return <p className="text-xs text-muted">{t.slot.circuitSummary(s.stats)}</p>;
   return (
     <p className="text-xs text-muted">
-      {s.rows} vector{s.rows === 1 ? '' : 's'} ·{' '}
-      {s.timed ? `times ${s.firstTime}…${s.lastTime}` : 'no time column'} · PI order{' '}
-      <span className="font-mono">{s.ids.join(' ')}</span>
-      {s.missing.length > 0 && ` · missing ${s.missing.join(' ')} (held at U)`}
+      {t.slot.vectors(s.rows)}
+      {SEP}
+      {s.timed ? t.slot.times(s.firstTime, s.lastTime) : t.slot.noTimeColumn}
+      {SEP}
+      {t.slot.piOrder} <span className="font-mono">{s.ids.join(' ')}</span>
+      {s.missing.length > 0 && `${SEP}${t.slot.missing(s.missing.join(' '))}`}
     </p>
   );
 }
@@ -108,13 +104,14 @@ function SampleMenu() {
     const id = String(key);
     if (id.startsWith('extra:')) {
       const x = EXTRA_CIRCUITS.find((e) => `extra:${e.id}` === id);
-      if (x)
+      if (x) {
         await loadIntoSlot('circuit', {
           text: x.text,
           name: x.name,
           source: `extra:${x.id}`,
           origin: 'bundled',
         });
+      }
       return;
     }
     const file = files.find((f) => `course:${f.name}` === id);
@@ -128,28 +125,30 @@ function SampleMenu() {
         origin: res.origin,
       });
       if (res.errors.length && res.origin === 'snapshot') {
-        toast.warning('GitHub is unreachable', {
-          description: `Loaded ${res.name} from the bundled snapshot.`,
+        toast.warning(t.slot.githubUnreachable, {
+          description: t.slot.loadedFromSnapshot(res.name),
         });
       }
     } catch (e) {
-      toast.danger(`Could not load ${file.name}`, { description: e.message });
+      toast.danger(t.slot.couldNotLoad(file.name), { description: e.message });
     }
   }
   return (
     <Dropdown>
       <Button size="sm" variant="secondary">
-        <IconLayers /> Load sample
+        <IconLayers /> {t.slot.loadSample}
       </Button>
       <Dropdown.Popover placement="bottom start">
-        <Dropdown.Menu aria-label="Samples" onAction={onAction}>
+        <Dropdown.Menu aria-label={t.slot.samplesMenu} onAction={onAction}>
           <Dropdown.Section>
             <Header>
-              Course repository{samples.data ? ` (${ORIGIN_LABEL[samples.data.origin]})` : ''}
+              {samples.data
+                ? t.slot.courseRepoWithOrigin(t.origin.short[samples.data.origin])
+                : t.slot.courseRepo}
             </Header>
             {files.length === 0 && (
-              <Dropdown.Item id="loading" textValue="Loading" isDisabled>
-                <Label>{samples.error ? 'Unavailable' : 'Loading…'}</Label>
+              <Dropdown.Item id="loading" textValue={t.common.loading} isDisabled>
+                <Label>{samples.error ? t.slot.unavailable : t.common.loading}</Label>
               </Dropdown.Item>
             )}
             {files.map((f) => (
@@ -159,7 +158,7 @@ function SampleMenu() {
             ))}
           </Dropdown.Section>
           <Dropdown.Section>
-            <Header>Extra test circuits (not from the course)</Header>
+            <Header>{t.slot.extrasHeader}</Header>
             {EXTRA_CIRCUITS.map((x) => (
               <Dropdown.Item key={x.id} id={`extra:${x.id}`} textValue={x.title}>
                 <Label>{x.title}</Label>
@@ -172,12 +171,20 @@ function SampleMenu() {
   );
 }
 
+function DiagnosticCounts({ counts }) {
+  const parts = [];
+  if (counts.error > 0) parts.push(t.slot.errors(counts.error));
+  if (counts.warning > 0) parts.push(t.slot.warnings(counts.warning));
+  if (parts.length === 0) parts.push(t.slot.notes(counts.info));
+  return parts.join(', ');
+}
+
 /**
  * One input slot (spec §8.3): circuit, input waveform or test patterns.
- * @param {{ slotId: 'circuit'|'waveform'|'patterns', title: string, description: string,
- *           onGenerate?: () => void }} props
+ * @param {{ slotId: 'circuit'|'waveform'|'patterns', onGenerate?: () => void }} props
  */
-export default function FileSlot({ slotId, title, description, onGenerate }) {
+export default function FileSlot({ slotId, onGenerate }) {
+  const { title, description } = t.simulator.slots[slotId];
   const slot = useSim(useShallow((s) => s.slots[slotId]));
   const circuitOk = useSim(
     (s) => s.slots.circuit.status === 'valid' || s.slots.circuit.status === 'warnings',
@@ -201,7 +208,7 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
       </Card.Header>
       <Card.Content className="gap-3">
         <DropZone
-          aria-label={`${title}: drop a file`}
+          aria-label={t.slot.dropAria(title)}
           onDrop={async (e) => {
             const files = await Promise.all(
               e.items.filter((i) => i.kind === 'file').map((i) => i.getFile()),
@@ -222,12 +229,12 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
               </span>
               <span className="text-xs text-muted">
                 {formatBytes(slot.size)}
-                {slot.origin && ` · ${ORIGIN_LABEL[slot.origin] ?? slot.origin}`}
-                {slot.source && !slot.origin && ` · ${slot.source.split(':')[0]}`}
+                {slot.origin && `${SEP}${t.origin.short[slot.origin] ?? slot.origin}`}
+                {slot.source && !slot.origin && `${SEP}${slot.source.split(':')[0]}`}
               </span>
             </span>
           ) : (
-            <span className="flex-1 text-muted">Drop a file here, or</span>
+            <span className="flex-1 text-muted">{t.slot.dropHere}</span>
           )}
           <FileTrigger
             acceptedFileTypes={ACCEPT[slotId]}
@@ -235,7 +242,7 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
             onSelect={(list) => handleFiles(list ? [...list] : [])}
           >
             <Button size="sm" variant="secondary">
-              Browse…
+              {t.slot.browse}
             </Button>
           </FileTrigger>
         </DropZone>
@@ -247,21 +254,21 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
             <SampleMenu />
           ) : (
             <Button size="sm" variant="secondary" onPress={onGenerate} isDisabled={!circuitOk}>
-              <IconSparkle /> Generate…
+              <IconSparkle /> {t.slot.generate}
             </Button>
           )}
           <Button size="sm" variant="ghost" onPress={() => openEditor()}>
-            <IconEdit /> {slot.text ? 'Edit' : 'Paste'}
+            <IconEdit /> {slot.text ? t.slot.edit : t.slot.paste}
           </Button>
           <Button size="sm" variant="ghost" onPress={() => setUrlOpen(true)}>
-            <IconLink /> URL
+            <IconLink /> {t.slot.url}
           </Button>
           {slot.text && (
             <>
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`Download ${slot.name}`}
+                aria-label={t.slot.download(slot.name)}
                 onPress={() => downloadFile(slot.text, slot.name || `${slotId}.txt`, 'text/plain')}
               >
                 <IconDownload />
@@ -269,7 +276,7 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`Clear ${title}`}
+                aria-label={t.slot.clear(title)}
                 onPress={() => clearSlot(slotId)}
               >
                 <IconTrash />
@@ -283,12 +290,7 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
           <Disclosure defaultExpanded={counts.error > 0}>
             <Disclosure.Heading>
               <Disclosure.Trigger className="text-sm">
-                {counts.error > 0 && `${counts.error} error${counts.error > 1 ? 's' : ''}`}
-                {counts.error > 0 && counts.warning > 0 && ', '}
-                {counts.warning > 0 && `${counts.warning} warning${counts.warning > 1 ? 's' : ''}`}
-                {counts.error === 0 &&
-                  counts.warning === 0 &&
-                  `${counts.info} note${counts.info > 1 ? 's' : ''}`}
+                <DiagnosticCounts counts={counts} />
                 <Disclosure.Indicator />
               </Disclosure.Trigger>
             </Disclosure.Heading>
@@ -306,7 +308,7 @@ export default function FileSlot({ slotId, title, description, onGenerate }) {
       <UrlDialog
         isOpen={urlOpen}
         onOpenChange={setUrlOpen}
-        title={`Load the ${title.toLowerCase()} from a URL`}
+        title={t.slot.urlTitle(title)}
         onLoaded={async ({ name, text, url }) => {
           await loadIntoSlot(slotId, { text, name, source: `url:${url}` });
         }}

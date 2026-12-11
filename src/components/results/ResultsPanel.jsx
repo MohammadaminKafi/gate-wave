@@ -12,16 +12,12 @@ import TraceTable from './TraceTable.jsx';
 import NetValuesTable from './NetValuesTable.jsx';
 import DiagnosticsPanel from './DiagnosticsPanel.jsx';
 import ExportMenu from './ExportMenu.jsx';
+import { t } from '../../i18n/en.js';
 
 const WaveformViewer = lazy(() => import('./WaveformViewer.jsx'));
 
-const TABS = [
-  ['summary', 'Summary'],
-  ['nets', 'Net values'],
-  ['trace', 'Time trace'],
-  ['waves', 'Waveforms'],
-  ['diagnostics', 'Diagnostics & log'],
-];
+const R = t.results;
+const TABS = ['summary', 'nets', 'trace', 'waves', 'diagnostics'].map((id) => [id, R.tabs[id]]);
 
 function Banners({ result, stale }) {
   const o = result.summary.options;
@@ -31,13 +27,11 @@ function Banners({ result, stale }) {
         <Alert status="danger">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>These results are no longer in memory</Alert.Title>
-            <Alert.Description>
-              The simulation worker was restarted. Run again to see the details.
-            </Alert.Description>
+            <Alert.Title>{R.goneTitle}</Alert.Title>
+            <Alert.Description>{R.goneBody}</Alert.Description>
           </Alert.Content>
           <Button size="sm" onPress={() => runSimulation()}>
-            Run again
+            {R.runAgain}
           </Button>
         </Alert>
       )}
@@ -45,8 +39,8 @@ function Banners({ result, stale }) {
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Inputs or settings changed since this run</Alert.Title>
-            <Alert.Description>The results below are from the previous inputs.</Alert.Description>
+            <Alert.Title>{R.staleTitle}</Alert.Title>
+            <Alert.Description>{R.staleBody}</Alert.Description>
           </Alert.Content>
           <Button size="sm" variant="secondary" onPress={() => runSimulation()}>
             Re-run
@@ -57,7 +51,7 @@ function Banners({ result, stale }) {
         <Alert status="accent">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Custom gate delays</Alert.Title>
+            <Alert.Title>{R.customDelays}</Alert.Title>
             <Alert.Description className="font-mono text-xs">
               {delaysLine(o.delays, true)}
             </Alert.Description>
@@ -93,16 +87,15 @@ export default function ResultsPanel() {
 
   if (!result) {
     return (
-      <section aria-label="Results" className="rounded-2xl border border-dashed border-separator">
+      <section aria-label={R.region} className="rounded-2xl border border-dashed border-separator">
         {running ? (
           <div className="space-y-3 p-6">
             <Skeleton className="h-6 w-1/3 rounded-lg" />
             <Skeleton className="h-40 w-full rounded-xl" />
           </div>
         ) : (
-          <Empty title="No results yet" icon={<IconWave className="size-8 text-muted" />}>
-            Load a circuit and a stimulus, choose a mode and press Run. Results appear here: PO
-            values, every net, the time trace and waveforms.
+          <Empty title={R.noResults} icon={<IconWave className="size-8 text-muted" />}>
+            {R.noResultsBody}
           </Empty>
         )}
       </section>
@@ -110,18 +103,12 @@ export default function ResultsPanel() {
   }
   const { summary } = result;
   return (
-    <section aria-label="Results" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={R.region} className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">
-          Results: {summary.circuitName} · {summary.stimulusName}
+          {R.heading(summary.circuitName, summary.stimulusName)}
         </h2>
-        <span className="text-sm text-muted">
-          {summary.mode === 'both'
-            ? 'true value + gate delay'
-            : summary.mode === 'tv'
-              ? 'true value'
-              : 'gate delay'}
-        </span>
+        <span className="text-sm text-muted">{t.run.modeNames[summary.mode]}</span>
         <div className="ms-auto">
           <ExportMenu result={result} />
         </div>
@@ -130,7 +117,7 @@ export default function ResultsPanel() {
       {result.available && (
         <Tabs selectedKey={tab} onSelectionChange={setTab} className="min-w-0">
           <Tabs.ListContainer className="overflow-x-auto">
-            <Tabs.List aria-label="Result views">
+            <Tabs.List aria-label={R.tabsAria}>
               {TABS.map(([id, label], i) => (
                 <Tabs.Tab key={id} id={id}>
                   {i > 0 && <Tabs.Separator />}
@@ -151,14 +138,14 @@ export default function ResultsPanel() {
               <TraceTable result={result} netTable={netTable} />
             ) : (
               <Empty
-                title="No gate-delay results in this run"
+                title={R.noDelayRun}
                 action={
                   <Button onPress={() => (useSim.setState({ mode: 'both' }), runSimulation())}>
-                    Run with gate delay
+                    {R.runWithDelay}
                   </Button>
                 }
               >
-                The last run used true-value mode only.
+                {R.noDelayRunBody}
               </Empty>
             )}
           </Tabs.Panel>
@@ -169,10 +156,10 @@ export default function ResultsPanel() {
               </Suspense>
             ) : (
               <Empty
-                title="Waveforms need a gate-delay run"
+                title={R.wavesNeedDelay}
                 action={
                   <Button onPress={() => (useSim.setState({ mode: 'both' }), runSimulation())}>
-                    Run with gate delay
+                    {R.runWithDelay}
                   </Button>
                 }
               />

@@ -18,6 +18,7 @@ import { downloadName } from '../../engine/formatters/common.js';
 import { downloadFile } from '../../services/files.js';
 import { useSim } from '../../state/store.js';
 import { paintScene, readThemePalette } from './wavePainter.js';
+import { t } from '../../i18n/en.js';
 import { ValueBadge } from '../common/ValueBadge.jsx';
 import {
   IconChevronDown,
@@ -29,6 +30,7 @@ import {
 } from '../common/icons.jsx';
 
 const MAX_NETS = 200;
+const W = t.waves;
 const MIN_SPAN = 2;
 
 /** Value of segment row i at time t (-1 when outside, 4 = several changes in one pixel). */
@@ -97,11 +99,11 @@ export default function WaveformViewer({ result, netTable }) {
       label: netTable.names[n],
       sublabel:
         netTable.kind[n] === 0
-          ? 'PI'
+          ? W.sublabels.PI
           : summary.poNets.includes(n)
-            ? 'PO'
+            ? W.sublabels.PO
             : netTable.kind[n] === 2
-              ? 'br'
+              ? W.sublabels.branch
               : '',
       start: seg.start.subarray(seg.offsets[i], seg.offsets[i + 1]),
       end: seg.end.subarray(seg.offsets[i], seg.offsets[i + 1]),
@@ -247,9 +249,9 @@ export default function WaveformViewer({ result, netTable }) {
 
   const addNet = () => {
     const n = findNet(netTable, query);
-    if (n < 0) return setAddError(`No net "${query}".`);
-    if (nets.includes(n)) return setAddError(`${netTable.names[n]} is already shown.`);
-    if (nets.length >= MAX_NETS) return setAddError(`At most ${MAX_NETS} nets.`);
+    if (n < 0) return setAddError(W.noNet(query));
+    if (nets.includes(n)) return setAddError(W.alreadyShown(netTable.names[n]));
+    if (nets.length >= MAX_NETS) return setAddError(W.tooMany(MAX_NETS));
     setNets([...nets, n]);
     setQuery('');
     setAddError(null);
@@ -259,7 +261,8 @@ export default function WaveformViewer({ result, netTable }) {
     if (!seg) return;
     const rows = nets.map((n, i) => ({
       label: netTable.names[n],
-      sublabel: netTable.kind[n] === 0 ? 'PI' : summary.poNets.includes(n) ? 'PO' : '',
+      sublabel:
+        netTable.kind[n] === 0 ? W.sublabels.PI : summary.poNets.includes(n) ? W.sublabels.PO : '',
       start: seg.start.subarray(seg.offsets[i], seg.offsets[i + 1]),
       end: seg.end.subarray(seg.offsets[i], seg.offsets[i + 1]),
       value: seg.value.subarray(seg.offsets[i], seg.offsets[i + 1]),
@@ -272,7 +275,7 @@ export default function WaveformViewer({ result, netTable }) {
         width,
         markers: seg.rowTimes,
         palette: LIGHT_PALETTE,
-        title: `${summary.circuitName} / ${summary.stimulusName} (gate delay, transport)`,
+        title: W.title(summary.circuitName, summary.stimulusName),
       }),
     );
     downloadFile(
@@ -309,40 +312,40 @@ export default function WaveformViewer({ result, netTable }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+        <div className="flex items-center gap-1" role="group" aria-label={W.zoomAria}>
           <Tooltip delay={400}>
             <Button
               size="sm"
               variant="secondary"
               isIconOnly
-              aria-label="Zoom in"
+              aria-label={W.zoomIn}
               onPress={() => zoom(0.5)}
             >
               <IconZoomIn />
             </Button>
-            <Tooltip.Content>Zoom in (+)</Tooltip.Content>
+            <Tooltip.Content>{W.zoomInTip}</Tooltip.Content>
           </Tooltip>
           <Tooltip delay={400}>
             <Button
               size="sm"
               variant="secondary"
               isIconOnly
-              aria-label="Zoom out"
+              aria-label={W.zoomOut}
               onPress={() => zoom(2)}
             >
               <IconZoomOut />
             </Button>
-            <Tooltip.Content>Zoom out (−)</Tooltip.Content>
+            <Tooltip.Content>{W.zoomOutTip}</Tooltip.Content>
           </Tooltip>
           <Tooltip delay={400}>
-            <Button size="sm" variant="secondary" isIconOnly aria-label="Fit to view" onPress={fit}>
+            <Button size="sm" variant="secondary" isIconOnly aria-label={W.fit} onPress={fit}>
               <IconFit />
             </Button>
-            <Tooltip.Content>Fit (0)</Tooltip.Content>
+            <Tooltip.Content>{W.fitTip}</Tooltip.Content>
           </Tooltip>
         </div>
         <span className="text-xs text-muted tabular">
-          t = {view.t0.toFixed(1)} … {view.t1.toFixed(1)}
+          {W.range(view.t0.toFixed(1), view.t1.toFixed(1))}
         </span>
         <form
           className="flex items-start gap-1"
@@ -357,16 +360,16 @@ export default function WaveformViewer({ result, netTable }) {
             isInvalid={!!addError}
             className="w-36"
           >
-            <Label className="sr-only">Net to add</Label>
-            <Input placeholder="Add a net, e.g. 8" className="h-8" />
+            <Label className="sr-only">{W.addLabel}</Label>
+            <Input placeholder={W.addPlaceholder} className="h-8" />
             <FieldError>{addError}</FieldError>
           </TextField>
           <Button type="submit" size="sm" variant="secondary" isDisabled={!query.trim()}>
-            Add
+            {W.add}
           </Button>
         </form>
         <Button size="sm" variant="ghost" onPress={() => setNets(defaultNets)}>
-          PIs + POs
+          {W.defaults}
         </Button>
         {netTable.names.length <= MAX_NETS && (
           <Button
@@ -374,23 +377,23 @@ export default function WaveformViewer({ result, netTable }) {
             variant="ghost"
             onPress={() => setNets(netTable.names.map((_, i) => i))}
           >
-            All nets
+            {W.all}
           </Button>
         )}
         <Dropdown>
           <Button size="sm" variant="secondary" className="ms-auto">
-            <IconDownload /> Image <IconChevronDown />
+            <IconDownload /> {W.image} <IconChevronDown />
           </Button>
           <Dropdown.Popover placement="bottom end">
             <Dropdown.Menu
-              aria-label="Export image"
+              aria-label={W.imageAria}
               onAction={(k) => (k === 'svg' ? exportSvg() : exportPng())}
             >
-              <Dropdown.Item id="svg" textValue="SVG">
-                <Label>SVG (current view)</Label>
+              <Dropdown.Item id="svg" textValue={W.svg}>
+                <Label>{W.svg}</Label>
               </Dropdown.Item>
-              <Dropdown.Item id="png" textValue="PNG">
-                <Label>PNG (current view, current theme)</Label>
+              <Dropdown.Item id="png" textValue={W.png}>
+                <Label>{W.png}</Label>
               </Dropdown.Item>
             </Dropdown.Menu>
           </Dropdown.Popover>
@@ -405,7 +408,7 @@ export default function WaveformViewer({ result, netTable }) {
           ref={canvasRef}
           tabIndex={0}
           role="img"
-          aria-label={`Timing diagram of ${nets.length} nets from t=${view.t0.toFixed(0)} to t=${view.t1.toFixed(0)}. The time trace tab lists the same changes as text.`}
+          aria-label={W.canvasAria(nets.length, view.t0.toFixed(0), view.t1.toFixed(0))}
           className="block cursor-crosshair touch-none outline-none focus-visible:ring-2 focus-visible:ring-focus"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -420,27 +423,26 @@ export default function WaveformViewer({ result, netTable }) {
         />
       </div>
       <p className="text-xs text-muted">
-        Drag to pan · Ctrl/⌘ + wheel or pinch to zoom (plain wheel once the diagram is focused) ·
-        Shift + wheel pans · click to pin the cursor · double-click fits.{' '}
+        {W.help}{' '}
         <button
           type="button"
           className="underline"
           onClick={() => useSim.setState({ tab: 'trace' })}
         >
-          Show the time trace
+          {W.showTrace}
         </button>
       </p>
 
       {readout && (
         <div className="rounded-xl border border-separator p-3" aria-live="polite">
           <div className="mb-2 flex items-center gap-2 text-sm">
-            <span className="font-medium">Cursor t = {cursor.t.toFixed(2)}</span>
+            <span className="font-medium">{W.cursor(cursor.t.toFixed(2))}</span>
             {cursor.pinned && (
               <Chip size="sm" variant="soft">
-                pinned
+                {W.pinned}
                 <button
                   type="button"
-                  aria-label="Unpin cursor"
+                  aria-label={W.unpin}
                   className="ms-1"
                   onClick={() => setCursor(null)}
                 >
@@ -456,16 +458,16 @@ export default function WaveformViewer({ result, netTable }) {
                 <span key={n} className="inline-flex items-center gap-1.5 text-sm">
                   <span className="font-mono">{netTable.names[n]}</span>
                   {v === 4 ? (
-                    <span className="text-xs text-muted">several</span>
+                    <span className="text-xs text-muted">{t.values.several}</span>
                   ) : v >= 0 ? (
                     <ValueBadge value={v} />
                   ) : (
-                    '–'
+                    t.common.dash
                   )}
                   <button
                     type="button"
                     className="text-muted hover:text-foreground"
-                    aria-label={`Remove ${netTable.names[n]} from the diagram`}
+                    aria-label={W.remove(netTable.names[n])}
                     onClick={() => setNets(nets.filter((x) => x !== n))}
                   >
                     <IconClose className="size-3" />

@@ -1,5 +1,6 @@
 /** Simulator state: the three input slots, the run and the displayed results. */
 import { create } from 'zustand';
+import { t } from '../i18n/en.js';
 
 /** @typedef {'circuit'|'waveform'|'patterns'} SlotId */
 /** @typedef {'empty'|'loading'|'waiting'|'parsing'|'valid'|'warnings'|'invalid'} SlotStatus */
@@ -51,17 +52,17 @@ export const useSim = create(() => ({
 /** Why Run is unavailable (shown next to the button), or null. */
 export function runBlocker(s) {
   const c = s.slots.circuit;
-  const st = s.slots[s.stimulusSource];
-  const what = s.stimulusSource === 'patterns' ? 'test patterns' : 'an input waveform';
-  if (s.run.status === 'running') return 'A simulation is running.';
-  if (c.status === 'empty') return 'Load a circuit first.';
-  if (c.status === 'loading' || c.status === 'parsing') return 'Checking the circuit…';
-  if (c.status === 'invalid') return 'The circuit has errors (see its diagnostics).';
-  if (st.status === 'empty') return `Load or generate ${what}.`;
+  const source = s.stimulusSource;
+  const st = s.slots[source];
+  const B = t.blockers;
+  if (s.run.status === 'running') return B.running;
+  if (c.status === 'empty') return B.noCircuit;
+  if (c.status === 'loading' || c.status === 'parsing') return B.checkingCircuit;
+  if (c.status === 'invalid') return B.circuitErrors;
+  if (st.status === 'empty') return B.noStimulus(source);
   if (st.status === 'loading' || st.status === 'parsing' || st.status === 'waiting')
-    return 'Checking the stimulus…';
-  if (st.status === 'invalid')
-    return `The ${s.stimulusSource === 'patterns' ? 'test patterns have' : 'input waveform has'} errors.`;
+    return B.checkingStimulus;
+  if (st.status === 'invalid') return B.stimulusErrors(source);
   return null;
 }
 
