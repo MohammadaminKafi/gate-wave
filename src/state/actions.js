@@ -185,8 +185,7 @@ export async function generateIntoSlot(slotId, { preset, count, seed, spacing })
 export function setPoOverride(name, on) {
   const list = get().poOverrides.filter((n) => n !== name);
   if (on) list.push(name);
-  set({ poOverrides: list });
-  refreshCircuitStats();
+  set({ poOverrides: list }); // the simulator page refreshes the statistics
   persistSessionSoon();
 }
 

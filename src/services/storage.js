@@ -50,7 +50,6 @@ function makeStore(def) {
 
 export const sessionStore = makeStore(IDB.session);
 export const recentStore = makeStore(IDB.recent);
-export const sampleStore = makeStore(IDB.samples);
 
 const LAST_SESSION = 'last';
 const MAX_SESSION_TEXT = 5 * 1024 * 1024;

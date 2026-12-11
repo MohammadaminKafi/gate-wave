@@ -22,7 +22,7 @@ export const emptySlot = (id) => ({
   info: null,
   diagnostics: [],
   error: null,
-  /** Where a sample came from: live | cached | snapshot | bundled */
+  /** Where a bundled circuit came from: course (course sample) | bundled (extra circuit) */
   origin: null,
 });
 

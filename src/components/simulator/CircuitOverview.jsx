@@ -60,7 +60,7 @@ export default function CircuitOverview() {
   };
 
   return (
-    <Card>
+    <Card data-tour="circuit-card">
       <Card.Header className="flex-row flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <Card.Title>{t.overview.title(slot.summary.name)}</Card.Title>

@@ -1,17 +1,19 @@
 import { test as base, expect } from '@playwright/test';
 
-/** Hosts the app may contact for samples (spec §9). */
+/** Hosts the app must never contact by itself: the course samples ship with the app. */
 export const SAMPLE_HOSTS = /(api\.github\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)/;
 
 /**
- * Hermetic tests: GitHub and jsDelivr are blocked unless a test opts in with `network: 'live'`,
- * so the bundled snapshot fallback is what normally serves the samples. Every test also fails on
- * an uncaught page error or on anything the Content-Security-Policy blocked.
+ * Hermetic tests: a request to GitHub or jsDelivr is blocked and fails the test. Every test also
+ * fails on an uncaught page error or on anything the Content-Security-Policy blocked.
  */
 export const test = base.extend({
-  network: ['blocked', { option: true }],
-  page: async ({ page, network }, use) => {
-    if (network === 'blocked') await page.route(SAMPLE_HOSTS, (route) => route.abort());
+  page: async ({ page }, use) => {
+    const remote = [];
+    await page.route(SAMPLE_HOSTS, (route) => {
+      remote.push(route.request().url());
+      return route.abort();
+    });
     const errors = [];
     const blocked = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -27,6 +29,7 @@ export const test = base.extend({
     });
     await use(page);
     expect(errors, 'uncaught page errors').toEqual([]);
+    expect(remote, 'requests to GitHub or jsDelivr').toEqual([]);
     expect(blocked, 'Content Security Policy violations').toEqual([]);
   },
 });

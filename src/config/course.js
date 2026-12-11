@@ -1,8 +1,8 @@
 /** Course and author information shown in the footer, the landing page, Help and exports. */
 export const COURSE = {
   course: 'Testability',
-  phase: 'Project Phase 1',
-  instructor: 'Dr. Shahin Hessabi',
+  phase: 'Project',
+  instructor: 'Dr. Shaahin Hessabi',
   semester: 'Semester 1, 1405–1406',
   author: { name: 'Amin Kafi', number: '405207469' },
 };

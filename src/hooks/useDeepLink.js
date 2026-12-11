@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router';
 import { toast } from '@heroui/react';
 import { useSim } from '../state/store.js';
 import { generateIntoSlot, loadIntoSlot, runSimulation } from '../state/actions.js';
-import { loadSampleByName } from '../services/samples.js';
+import { findSample, sampleSource } from '../services/samples.js';
 import { findExtra } from '../config/extraCircuits.js';
-import { SAMPLE_SOURCE } from '../config/samples.js';
 import { t } from '../i18n/en.js';
 
 const MODES = ['tv', 'delay', 'both'];
@@ -43,12 +42,12 @@ async function apply(params) {
         origin: 'bundled',
       });
     } else {
-      const res = await loadSampleByName(sample);
+      const res = findSample(sample);
       await loadIntoSlot('circuit', {
         text: res.text,
         name: res.name,
-        source: `github:${SAMPLE_SOURCE.path}/${res.name}`,
-        origin: res.origin,
+        source: sampleSource(res.name),
+        origin: 'course',
       });
     }
   }

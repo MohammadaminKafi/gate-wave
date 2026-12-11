@@ -26,7 +26,6 @@ export default defineConfig([
         __APP_VERSION__: 'readonly',
         __GIT_SHA__: 'readonly',
         __SINGLE_FILE__: 'readonly',
-        __SAMPLE_SNAPSHOT__: 'readonly',
       },
       parserOptions: { ecmaFeatures: { jsx: true } },
     },

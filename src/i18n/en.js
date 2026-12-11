@@ -70,8 +70,7 @@ export const t = {
     goHome: 'Go to the home page',
     reload: 'Reload',
     clearData: 'Clear local data and reload',
-    clearDataHint:
-      'Removes saved settings, the last session, recent files and the sample cache from this browser.',
+    clearDataHint: 'Removes saved settings, the last session and recent files from this browser.',
     details: 'Details',
   },
   common: {
@@ -79,7 +78,6 @@ export const t = {
     cancel: 'Cancel',
     close: 'Close',
     apply: 'Apply',
-    retry: 'Retry',
     download: 'Download',
     dash: '–',
     separator: ' · ',
@@ -91,21 +89,10 @@ export const t = {
     to: 'to',
     several: 'several',
   },
-  /** Where a sample came from. */
+  /** Where a loaded sample came from (both kinds ship with the app). */
   origin: {
-    short: { live: 'Live', cached: 'Cached', snapshot: 'Snapshot', bundled: 'Bundled' },
-    long: {
-      live: 'Live from GitHub',
-      cached: 'Cached copy',
-      snapshot: 'Bundled snapshot',
-      bundled: 'Bundled test circuit',
-    },
-    hint: {
-      live: 'Fetched from GitHub just now.',
-      cached: 'From this browser’s cache (refreshed every 6 hours).',
-      snapshot: 'GitHub was unreachable; this is the copy bundled with the app.',
-      bundled: 'A GitHub-independent test circuit shipped with GateWave.',
-    },
+    short: { course: 'Course sample', bundled: 'Extra circuit' },
+    long: { course: 'Course sample', bundled: 'Extra test circuit' },
   },
 
   landing: {
@@ -138,7 +125,7 @@ export const t = {
         'Import and export',
         'Drop or paste files; export TXT, CSV, JSON, VCD, SVG, sessions and a report pack.',
       ],
-      ['Course samples', 'The benchmark circuits load straight from the course GitHub repository.'],
+      ['Course samples', 'The course benchmark circuits ship with the app: open one in a click.'],
     ],
     howTitle: 'How it works',
     steps: [
@@ -186,8 +173,6 @@ export const t = {
     loadSample: 'Load sample',
     samplesMenu: 'Samples',
     courseRepo: 'Course repository',
-    courseRepoWithOrigin: (origin) => `Course repository (${origin})`,
-    unavailable: 'Unavailable',
     extrasHeader: 'Extra test circuits (not from the course)',
     generate: 'Generate…',
     edit: 'Edit',
@@ -203,8 +188,6 @@ export const t = {
     noTimeColumn: 'no time column',
     piOrder: 'PI order',
     missing: (list) => `missing ${list} (held at U)`,
-    githubUnreachable: 'GitHub is unreachable',
-    loadedFromSnapshot: (name) => `Loaded ${name} from the bundled snapshot.`,
     couldNotLoad: (name) => `Could not load ${name}`,
   },
 
@@ -350,7 +333,7 @@ export const t = {
     clearData: 'Clear all local data…',
     clearTitle: 'Clear all local data?',
     clearBody:
-      'This removes saved settings, the last session, recent files and the sample cache from this browser. Files you downloaded are not affected.',
+      'This removes saved settings, the last session and recent files from this browser. Files you downloaded are not affected.',
     clearConfirm: 'Clear data',
     cleared: 'Local data cleared',
   },
@@ -669,20 +652,26 @@ export const t = {
     aria: 'Export',
     tvHeader: 'True value',
     delayHeader: 'Gate delay',
-    inputsHeader: 'Inputs and everything',
+    inputsHeader: 'Inputs',
+    /** Each export: [button label, file type, tooltip]. */
     formats: {
-      'tv-txt': ['True-value report', '.txt — every net for every vector'],
-      'tv-csv': ['True-value matrix', '.csv — nets × vectors, PI and PO marked'],
-      'tv-json': ['True-value results', '.json — machine-readable'],
-      'delay-txt': ['Gate-delay report', '.txt — trace, final state, settle report'],
-      'delay-csv': ['Time trace', '.csv — time, net, old, new'],
-      'delay-json': ['Gate-delay results', '.json — trace and settings'],
-      'delay-vcd': ['Value Change Dump', '.vcd — open in GTKWave or Surfer'],
-      'delay-svg': ['Waveform image', '.svg — PIs and POs over the whole run'],
+      'tv-txt': ['Report', 'TXT', 'True-value report: every net for every vector.'],
+      'tv-csv': ['Matrix', 'CSV', 'True-value matrix: nets × vectors, PIs and POs marked.'],
+      'tv-json': ['Data', 'JSON', 'True-value results, machine-readable.'],
+      'delay-txt': ['Report', 'TXT', 'Gate-delay report: trace, final state and settling.'],
+      'delay-csv': ['Trace', 'CSV', 'Time trace: time, net, old and new value.'],
+      'delay-json': ['Data', 'JSON', 'Gate-delay results with the trace and settings.'],
+      'delay-vcd': ['Waves', 'VCD', 'Value Change Dump: opens in GTKWave or Surfer.'],
+      'delay-svg': ['Image', 'SVG', 'Waveform image of the PIs and POs over the whole run.'],
+      stimulus: ['Stimulus', 'VEC', 'The stimulus used, including a generated one.'],
+      session: ['Session', 'JSON', 'Inputs and settings, to open again later.'],
+      pack: [
+        'Report pack',
+        'ZIP',
+        'Every export for every loaded stimulus, with the inputs and a README.',
+      ],
     },
-    stimulus: ['Stimulus', '.vec — the stimulus used, including generated ones'],
-    session: ['Session file', '.gatewave.json — inputs and settings'],
-    pack: ['Report pack', '.zip — all exports for every loaded stimulus, plus a README'],
+    packHint: 'Everything above, for every loaded stimulus.',
     failed: 'Export failed',
     packNeeds: 'The report pack needs a valid circuit and at least one valid stimulus.',
     packBuilding: 'Building the report pack…',
@@ -750,21 +739,16 @@ export const t = {
     title: 'Samples',
     notFound: (file) => `No sample named ${file} in the course repository.`,
     intro: 'The benchmark circuits of the course repository',
-    introEnd: ', fetched live from GitHub.',
+    introEnd: ', shipped with GateWave.',
+    introCopied: (date) => `, copied on ${date} and shipped with GateWave.`,
     search: 'Search',
     searchPlaceholder: 'file name',
     sortBy: 'Sort by',
     sorts: { name: 'Name', size: 'Size', gates: 'Gates', pis: 'Inputs' },
-    refresh: 'Refresh',
-    loadingList: 'Loading the sample list…',
-    listing: (origin) =>
-      `Listing: ${origin === 'snapshot' ? 'bundled snapshot' : origin === 'cached' ? 'cached' : 'live'}`,
-    lastSynced: (date) => ` · last synced ${date}`,
-    loadFailed: (msg) => `Could not load the samples: ${msg}`,
+    statsFailed: (msg) => `Could not compute the statistics: ${msg}`,
+    statsUnavailable: 'Statistics unavailable.',
     courseAria: 'Course benchmark circuits',
     noMatch: (q) => `No sample matches “${q}”.`,
-    unreachable: 'GitHub is unreachable',
-    unreachableBody: 'Showing the copies bundled with GateWave.',
     extrasTitle: 'Extra test circuits',
     extrasBody:
       'Bundled with GateWave, **not** from the course repository: they cover features the course files do not use.',
@@ -826,6 +810,138 @@ export const t = {
     failed: 'Batch run failed',
   },
 
+  /**
+   * The guided tour (src/tour/steps.js). Step texts use the help markup; {mod} is the platform
+   * modifier key. A step's `task` is the hands-on part, checked live.
+   */
+  tour: {
+    start: 'Take the tour',
+    startHint: 'A hands-on walk through every page, about five minutes.',
+    dialog: 'Guided tour',
+    stepOf: (i, n) => `Step ${i} of ${n}`,
+    back: 'Back',
+    next: 'Next',
+    skip: 'Skip',
+    finish: 'Finish',
+    begin: 'Start the tour',
+    notNow: 'Not now',
+    end: 'End tour',
+    yourTurn: 'Your turn',
+    doIt: 'Do it for me',
+    done: 'Done',
+    preparing: 'Getting this step ready…',
+    prepareFailed: (msg) => `This step could not be prepared: ${msg}`,
+    elsewhere: (page) => `This step is on the ${page} page.`,
+    goThere: (page) => `Go to ${page}`,
+    pages: { '/simulate': 'Simulator', '/samples': 'Samples', '/help': 'Help' },
+    setAside:
+      'Your current inputs and settings are set aside while the tour runs; you can restore them when it ends.',
+    restore: 'Restore my work',
+    restoreTitle: 'Restore what you had before the tour?',
+    restoreBody: 'The tour loaded circuit t with the default settings.',
+    restored: 'Your inputs and settings are back',
+    chapters: {
+      welcome: 'Welcome',
+      inputs: 'Simulator · inputs',
+      run: 'Simulator · run',
+      results: 'Simulator · results',
+      experiment: 'Experiment',
+      samples: 'Samples',
+      help: 'Help',
+    },
+    steps: {
+      welcome: {
+        title: 'Welcome to GateWave',
+        body: 'This tour visits every page and lets you try each feature on the course circuit **t**: load it, simulate it, read the results, then change a gate delay and see what happens. Each step has a small task; do it yourself or press **Do it for me**.',
+      },
+      circuit: {
+        title: 'Load a circuit',
+        body: 'Every simulation starts from a circuit in the `.isc` format. Drop a file on this card, browse, paste text, give a URL, or pick one of the course samples.',
+        task: 'Press **Load sample** and choose `t.isc`.',
+      },
+      overview: {
+        title: 'The circuit at a glance',
+        body: 'GateWave parsed and checked **t**: 5 primary inputs, 2 primary outputs and 8 gates. The critical delay is the slowest path from an input to an output with the current gate delays. **Schematic** draws the whole circuit, and you can mark any net as an extra primary output.',
+      },
+      stimulus: {
+        title: 'Add a stimulus',
+        body: 'A stimulus is a list of input vectors. An **input waveform** gives each vector the time it is applied; **test patterns** use the same format and run in true-value mode. Both can be loaded like a circuit, or generated.',
+        task: 'In **Input waveform**, press **Generate…**, keep the preset **PDF example (circuit t)** and press **Generate**.',
+      },
+      run: {
+        title: 'Run the simulation',
+        body: '**True value** evaluates each vector with zero delay. **Gate delay** replays every event in time, with the delay of each gate type. **Both** runs the two and checks them against each other.',
+        task: 'Keep **Both** and press **Run** (or [[{mod}+Enter]]).',
+      },
+      summary: {
+        title: 'Read the summary',
+        body: 'The gate-delay run settled at **t = 5 after 31 changes**, and its final state equals the true value of the last vector ✓. The card lists the final primary outputs (11 = 0, 13 = 0), the run statistics and a settle report for each vector.',
+      },
+      nets: {
+        title: 'Net values',
+        body: 'The true-value table: one row per vector, one column per net. Filter it by net kind, or transpose it.',
+        task: 'Open the **Net values** tab.',
+      },
+      trace: {
+        title: 'Time trace',
+        body: 'Every value change of the gate-delay run in time order: which net changed, and from what to what. Filter by net or time, hide the fanout branches, or group the changes by time.',
+        task: 'Open **Time trace** and switch on **POs only**: just the changes of outputs 11 and 13 remain.',
+      },
+      waves: {
+        title: 'Waveforms',
+        body: 'The same changes as a timing diagram. Drag to pan, [[{mod}]] + wheel to zoom, and add any net by name.',
+        task: 'Open **Waveforms** and click inside the diagram to pin a cursor: the read-out below gives each net’s value at that time.',
+      },
+      schematic: {
+        title: 'Schematic',
+        body: 'The gates and their connections, with the value on every wire at a chosen time. Nets that change at that moment are highlighted; **Play** steps through every change.',
+        task: 'Open **Schematic** and set the time to **3**.',
+      },
+      gate: {
+        title: 'Inspect a gate',
+        body: 'At t = 3, gate 8 has just switched to 1. Select a gate to see its type, the value on each input, its output, and the gates that read it.',
+        task: 'Click a gate in the diagram, for example **8**.',
+      },
+      export: {
+        title: 'Export the results',
+        body: 'Download the results as text reports, CSV, JSON, a VCD file for waveform viewers or an SVG image, as well as the stimulus and the whole session. **Report pack** zips everything, for every loaded stimulus.',
+        task: 'Open **Export** and look at the choices.',
+      },
+      settings: {
+        title: 'Change a gate delay',
+        body: 'Settings hold the delay of each gate type, the initial state and the run limits. Try making the AND gates slower.',
+        task: 'Press **Settings**, set **AND** to **3**, then close the drawer.',
+      },
+      rerun: {
+        title: 'Run it again',
+        body: 'The results are now marked as stale: they were computed with the old delays. With AND = 3 the critical delay grows from 7 to 8, and the circuit settles at **t = 6** instead of 5.',
+        task: 'Press **Re-run** in the banner, or **Run**.',
+      },
+      reset: {
+        title: 'Back to the defaults',
+        body: 'Changed delays stay saved in this browser, and results computed with non-default delays say so, on the page and in every export.',
+        task: 'Open **Settings** and press **Reset to course defaults**.',
+      },
+      samples: {
+        title: 'Samples',
+        body: 'The seven benchmark circuits of the course ship with GateWave. Each card shows the size and gate types of a circuit; open it in the simulator, preview its source or download it. Further down, extra test circuits cover the ISCAS-85 format and every gate type.',
+      },
+      batch: {
+        title: 'Run all samples',
+        body: 'Simulates every course circuit with 32 random vectors in both modes, and checks that each run ends in the true value of its last vector.',
+        task: 'Press **Run all**.',
+      },
+      help: {
+        title: 'Help',
+        body: 'The file formats, both simulation algorithms with a worked example, every setting and every diagnostic. Each topic has a link you can share. In the simulator, [[?]] lists the keyboard shortcuts.',
+      },
+      end: {
+        title: 'That’s the tour',
+        body: 'You loaded a circuit, simulated it, explored the results and changed a gate delay. You can take the tour again from Help at any time.',
+      },
+    },
+  },
+
   help: {
     title: 'Help',
     subtitle: 'How GateWave reads circuits and stimuli, and how both simulators work.',
@@ -860,6 +976,7 @@ export const t = {
             ],
           },
           'Shortcut: [run circuit t with both course stimuli](#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1). Everything runs in your browser; files never leave it.',
+          'New here? **Take the tour** at the top of this page: it walks through every page with small hands-on tasks.',
         ],
       },
       {
@@ -1062,10 +1179,6 @@ export const t = {
                 'Their fanout columns and header statistics disagree with the connections. The warnings are informational.',
               ],
               [
-                'A sample shows “Snapshot”.',
-                'GitHub was unreachable (or rate-limited); GateWave used the copy bundled with the app. Press Refresh later.',
-              ],
-              [
                 'The first vector of the PDF example “did not settle”.',
                 'Its inputs change again at t = 1, before the circuit settles (critical delay 7). Space the vectors further apart.',
               ],
@@ -1085,7 +1198,7 @@ export const t = {
         id: 'about',
         title: 'About and credits',
         blocks: [
-          'GateWave {version} (commit `{commit}`) — {course}, {phase}, {instructor}, {semester}. Author: {author}.',
+          'GateWave {version} (commit `{commit}`) — {course} {phase}, {instructor}, {semester}. Author: {author}.',
           'Benchmark circuits: [course repository]({courseRepo}) (MCNC .isc format). Built with React, HeroUI, Vite and Web Workers. Source: [{repoLabel}]({repo}).',
         ],
       },

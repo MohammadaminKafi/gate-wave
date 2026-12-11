@@ -11,10 +11,10 @@ test('single-file build runs from file:// with the embedded samples', async ({ p
     `file://${file}#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1`,
   );
   await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
-  await expect(page.getByTestId('slot-circuit')).toContainText('Snapshot');
+  await expect(page.getByTestId('slot-circuit')).toContainText('Course sample');
   expect(page.workers().length).toBeGreaterThan(0);
   await page.getByRole('tab', { name: 'Waveforms' }).click();
   await expect(page.getByRole('img', { name: /Timing diagram/ })).toBeVisible();
   await page.goto(`file://${file}#/samples`);
-  await expect(page.getByTestId('sample-newtag.isc')).toContainText('Snapshot');
+  await expect(page.getByTestId('sample-newtag.isc')).toContainText('PI');
 });

@@ -4,17 +4,22 @@ import { expect, openHash, test } from './fixtures.js';
 
 const T_BOTH = '#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1';
 
-async function exportItem(page, name) {
+/** Downloads one file from the Export panel; `group` is its heading (True value, Gate delay…). */
+async function exportItem(page, name, group) {
   await page.getByRole('button', { name: /^Export/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Export' });
   const download = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name }).click();
+  await (group ? panel.getByRole('group', { name: group }) : panel)
+    .getByRole('button', { name })
+    .click();
+  await expect(panel).toBeHidden();
   return download;
 }
 
 test('report pack for t with two stimulus sets (AT-14)', async ({ page }) => {
   await openHash(page, T_BOTH);
   await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
-  const download = await exportItem(page, /Report pack/);
+  const download = await exportItem(page, 'Report pack ZIP');
   expect(download.suggestedFilename()).toMatch(/^t_report_\d{8}-\d{4}\.zip$/);
   const files = unzipSync(readFileSync(await download.path()));
   const names = Object.keys(files);
@@ -45,8 +50,8 @@ test('report pack for t with two stimulus sets (AT-14)', async ({ page }) => {
 test('exports are byte-identical when repeated (spec §12)', async ({ page }) => {
   await openHash(page, T_BOTH);
   await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
-  const a = readFileSync(await (await exportItem(page, /Value Change Dump/)).path());
-  const b = readFileSync(await (await exportItem(page, /Value Change Dump/)).path());
+  const a = readFileSync(await (await exportItem(page, 'Waves VCD', 'Gate delay')).path());
+  const b = readFileSync(await (await exportItem(page, 'Waves VCD', 'Gate delay')).path());
   expect(a.equals(b)).toBe(true);
   expect(a.toString().startsWith('$comment')).toBe(true);
 });
@@ -66,9 +71,6 @@ test('session: save, then open it in a fresh page', async ({ page, context }) =>
   });
 
   const fresh = await context.newPage();
-  await fresh.route(/(api\.github\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)/, (r) =>
-    r.abort(),
-  );
   await openHash(fresh, '#/simulate');
   await fresh.evaluate(() => new Promise((r) => setTimeout(r, 50)));
   const chooser = fresh.waitForEvent('filechooser');

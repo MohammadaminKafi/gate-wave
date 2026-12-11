@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@heroui/react';
 import FileSlot from '../components/inputs/FileSlot.jsx';
 import SourceEditorModal from '../components/inputs/SourceEditorModal.jsx';
@@ -14,6 +14,7 @@ import { useShortcuts } from '../hooks/useShortcuts.js';
 import { useDeepLink } from '../hooks/useDeepLink.js';
 import { useSettings } from '../state/settings.js';
 import { useSim } from '../state/store.js';
+import { setGeneratorSlot, setSettingsOpen, setShortcutsOpen, useUi } from '../state/ui.js';
 import {
   cancelSimulation,
   refreshCircuitStats,
@@ -24,18 +25,56 @@ import { importFiles } from '../state/importFiles.js';
 import { useSessionRestore } from '../hooks/useSessionRestore.js';
 import { t } from '../i18n/en.js';
 
+// Overlays read their open state from the UI store, so opening one does not re-render the page.
+function Settings() {
+  const open = useUi((s) => s.settingsOpen);
+  return <SettingsDrawer isOpen={open} onOpenChange={setSettingsOpen} />;
+}
+
+function Shortcuts() {
+  const open = useUi((s) => s.shortcutsOpen);
+  return <ShortcutSheet isOpen={open} onOpenChange={setShortcutsOpen} />;
+}
+
+function Generator() {
+  const slot = useUi((s) => s.generatorSlot);
+  return (
+    <StimulusGenerator
+      slotId={slot}
+      isOpen={!!slot}
+      onOpenChange={(open) => !open && setGeneratorSlot(null)}
+    />
+  );
+}
+
+const openSettings = () => setSettingsOpen(true);
+const openWaveformGenerator = () => setGeneratorSlot('waveform');
+const openPatternsGenerator = () => setGeneratorSlot('patterns');
+
 export default function Simulator() {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [generatorSlot, setGeneratorSlot] = useState(null);
   const fileInput = useRef(null);
-  const delays = useSettings((s) => s.delays);
-  const poOverrides = useSim((s) => s.poOverrides);
 
   useEffect(() => watchWorkerCrashes(), []);
+  // Leaving the page closes its overlays.
+  useEffect(
+    () => () => useUi.setState({ settingsOpen: false, shortcutsOpen: false, generatorSlot: null }),
+    [],
+  );
+  // Circuit statistics depend on the delays and the PO overrides. Subscriptions, not selectors:
+  // the page itself does not re-render when a setting changes.
   useEffect(() => {
     refreshCircuitStats();
-  }, [delays, poOverrides]);
+    const offSettings = useSettings.subscribe(
+      (s, prev) => s.delays !== prev.delays && refreshCircuitStats(),
+    );
+    const offSim = useSim.subscribe(
+      (s, prev) => s.poOverrides !== prev.poOverrides && refreshCircuitStats(),
+    );
+    return () => {
+      offSettings();
+      offSim();
+    };
+  }, []);
   useDeepLink();
   useSessionRestore();
   useShortcuts({
@@ -60,24 +99,20 @@ export default function Simulator() {
       <div className="grid gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <FileSlot slotId="circuit" />
-          <FileSlot slotId="waveform" onGenerate={() => setGeneratorSlot('waveform')} />
-          <FileSlot slotId="patterns" onGenerate={() => setGeneratorSlot('patterns')} />
+          <FileSlot slotId="waveform" onGenerate={openWaveformGenerator} />
+          <FileSlot slotId="patterns" onGenerate={openPatternsGenerator} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <CircuitOverview />
-          <RunToolbar onOpenSettings={() => setSettingsOpen(true)} />
+          <RunToolbar onOpenSettings={openSettings} />
           <ResultsPanel />
         </div>
       </div>
 
       <SourceEditorModal />
-      <StimulusGenerator
-        slotId={generatorSlot}
-        isOpen={!!generatorSlot}
-        onOpenChange={(open) => !open && setGeneratorSlot(null)}
-      />
-      <SettingsDrawer isOpen={settingsOpen} onOpenChange={setSettingsOpen} />
-      <ShortcutSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <Generator />
+      <Settings />
+      <Shortcuts />
       <input
         ref={fileInput}
         type="file"

@@ -6,7 +6,7 @@ coverage
 playwright-report
 test-results
 outputs
-public/samples
+src/assets/samples
 tests/fixtures
 tests/**/__snapshots__
 src/assets/extra-circuits

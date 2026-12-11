@@ -1,11 +1,10 @@
 import { Link as RouterLink } from 'react-router';
-import { Button, Card, Chip, Link, Skeleton, Tooltip } from '@heroui/react';
+import { Button, Card, Chip, Link, Skeleton } from '@heroui/react';
 import { downloadFile, formatBytes } from '../../services/files.js';
 import { IconDownload, IconExternal, IconFile } from '../common/icons.jsx';
 import { t } from '../../i18n/en.js';
 
 const C = t.samples.card;
-const ORIGIN_COLOR = { live: 'success', cached: 'accent', snapshot: 'warning', bundled: 'default' };
 
 function Stat({ label, value }) {
   return (
@@ -17,17 +16,16 @@ function Stat({ label, value }) {
 }
 
 /**
- * @param {{ file: { name: string, size: number, text?: string, origin?: string, info?: any,
+ * @param {{ file: { name: string, size: number, text?: string, info?: any,
  *           error?: string, title?: string, description?: string }, openHref: string,
  *           githubUrl?: string, onPreview: () => void }} props
  */
 export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
   const info = file.info;
   const s = info?.stats;
-  const origin = file.origin;
   return (
     <Card className="h-full" data-testid={`sample-${file.name}`}>
-      <Card.Header className="flex-row items-start justify-between gap-2">
+      <Card.Header>
         <div className="min-w-0">
           <Card.Title className="flex items-center gap-2">
             <IconFile className="size-4 text-muted" />
@@ -39,14 +37,6 @@ export default function SampleCard({ file, openHref, githubUrl, onPreview }) {
               : formatBytes(file.size)}
           </Card.Description>
         </div>
-        {origin && (
-          <Tooltip delay={300}>
-            <Chip size="sm" variant="soft" color={ORIGIN_COLOR[origin]}>
-              {t.origin.short[origin]}
-            </Chip>
-            <Tooltip.Content>{t.origin.hint[origin]}</Tooltip.Content>
-          </Tooltip>
-        )}
       </Card.Header>
       <Card.Content className="gap-3">
         {file.error && <p className="text-sm text-danger">{file.error}</p>}

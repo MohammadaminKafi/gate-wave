@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, openHash, test } from './fixtures.js';
 
-const samplesDir = fileURLToPath(new URL('../public/samples/', import.meta.url));
+const samplesDir = fileURLToPath(new URL('../src/assets/samples/', import.meta.url));
 const manifest = JSON.parse(readFileSync(`${samplesDir}manifest.json`, 'utf8'));
 
 test('landing: "Try circuit t now" runs t with both course stimuli', async ({ page }) => {
@@ -14,43 +14,17 @@ test('landing: "Try circuit t now" runs t with both course stimuli', async ({ pa
   await expect(page.getByText('Results: t · t_pdf.vec')).toBeVisible();
 });
 
-test('samples offline: the bundled snapshot serves all 7 course files', async ({ page }) => {
+test('samples: the 7 course circuits ship with the app', async ({ page }) => {
   await openHash(page, '#/samples');
-  await expect(page.getByText('GitHub is unreachable')).toBeVisible();
   for (const f of manifest.files) {
-    await expect(page.getByTestId(`sample-${f.name}`)).toContainText('Snapshot');
+    await expect(page.getByTestId(`sample-${f.name}`)).toContainText('PI');
   }
+  expect(readdirSync(samplesDir).filter((f) => f.endsWith('.isc'))).toHaveLength(7);
   await expect(page.getByTestId('sample-b1.isc')).toContainText('16');
   await page.getByRole('link', { name: 'Open in simulator: b1.isc' }).click();
   await expect(page.getByTestId('slot-circuit')).toContainText('b1.isc');
   await expect(page.getByTestId('slot-circuit')).toContainText('Valid · 6 warnings');
-});
-
-test('samples live (GitHub mocked): Live first, then Cached', async ({ page }) => {
-  await page.route(/api\.github\.com\/repos\/.*\/contents\//, (route) =>
-    route.fulfill({
-      contentType: 'application/json',
-      headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify(
-        manifest.files.map((f) => ({ type: 'file', name: f.name, size: f.size, sha: f.sha })),
-      ),
-    }),
-  );
-  await page.route(/raw\.githubusercontent\.com\/.*\.isc$/, (route) => {
-    const name = route.request().url().split('/').pop();
-    return route.fulfill({
-      contentType: 'text/plain',
-      headers: { 'access-control-allow-origin': '*' },
-      body: readFileSync(`${samplesDir}${name}`),
-    });
-  });
-  await openHash(page, '#/samples');
-  await expect(page.getByTestId('sample-t.isc')).toContainText('Live');
-  await expect(page.getByText(/Listing: live/)).toBeVisible();
-  await page.reload();
-  await expect(page.getByTestId('sample-t.isc')).toContainText('Cached');
-  await expect(page.getByText(/Listing: cached/)).toBeVisible();
-  expect(readdirSync(samplesDir).filter((f) => f.endsWith('.isc'))).toHaveLength(7);
+  await expect(page.getByTestId('slot-circuit')).toContainText('Course sample');
 });
 
 test('samples: run all passes the consistency check for every circuit', async ({ page }) => {

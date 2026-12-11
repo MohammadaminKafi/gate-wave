@@ -45,6 +45,7 @@ export default function RunToolbar({ onOpenSettings }) {
   return (
     <section
       aria-label={t.run.region}
+      data-tour="run-toolbar"
       className="flex flex-col gap-3 rounded-2xl border border-separator bg-surface p-3"
     >
       <div className="flex flex-wrap items-end gap-3">
@@ -102,6 +103,7 @@ export default function RunToolbar({ onOpenSettings }) {
             size="sm"
             onPress={onOpenSettings}
             aria-label={t.run.settingsAria}
+            data-tour="settings-button"
           >
             <IconSliders /> {t.run.settings}
           </Button>

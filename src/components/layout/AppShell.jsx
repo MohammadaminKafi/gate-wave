@@ -1,9 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router';
 import { Toast, useTheme } from '@heroui/react';
 import AppHeader from './AppHeader.jsx';
 import AppFooter from './AppFooter.jsx';
 import { ThemeContext } from './theme.js';
+import { useTour } from '../../state/tour.js';
 import { t } from '../../i18n/en.js';
+
+const Tour = lazy(() => import('../tour/Tour.jsx'));
 
 function focusMain() {
   const main = document.getElementById('main');
@@ -12,6 +16,7 @@ function focusMain() {
 
 export default function AppShell() {
   const theme = useTheme('system');
+  const touring = useTour((s) => s.active);
   return (
     <ThemeContext value={theme}>
       <div className="flex min-h-dvh flex-col bg-background text-foreground">
@@ -27,6 +32,11 @@ export default function AppShell() {
           <Outlet />
         </main>
         <AppFooter />
+        {touring && (
+          <Suspense fallback={null}>
+            <Tour />
+          </Suspense>
+        )}
         <Toast.Provider placement="bottom end" />
       </div>
     </ThemeContext>

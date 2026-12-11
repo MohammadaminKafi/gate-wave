@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { contentSecurityPolicy } from './scripts/serve.mjs';
 
@@ -29,19 +29,6 @@ function gitSha() {
   } catch {
     return 'dev';
   }
-}
-
-/** The single-file build cannot fetch public/samples from file://, so the snapshot is embedded. */
-function readSampleSnapshot() {
-  const dir = fileURLToPath(new URL('./public/samples/', import.meta.url));
-  const manifestPath = `${dir}manifest.json`;
-  if (!existsSync(manifestPath)) return null;
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const files = {};
-  for (const name of readdirSync(dir)) {
-    if (name.endsWith('.isc')) files[name] = readFileSync(`${dir}${name}`, 'latin1');
-  }
-  return { manifest, files };
 }
 
 /** Swaps the favicon link for a data URI (the single-file build has no public/ folder). */
@@ -98,7 +85,6 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(pkg.version),
       __GIT_SHA__: JSON.stringify(gitSha()),
       __SINGLE_FILE__: JSON.stringify(single),
-      __SAMPLE_SNAPSHOT__: single ? JSON.stringify(readSampleSnapshot()) : 'null',
     },
     server: { host: '0.0.0.0', port: PORT, strictPort: true, allowedHosts },
     preview: { host: '0.0.0.0', port: PORT, strictPort: true, allowedHosts },

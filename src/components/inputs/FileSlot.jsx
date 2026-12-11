@@ -16,10 +16,8 @@ import { useSim } from '../../state/store.js';
 import { clearSlot, loadIntoSlot } from '../../state/actions.js';
 import { importFiles } from '../../state/importFiles.js';
 import { downloadFile, formatBytes } from '../../services/files.js';
-import { listSamples, loadSample } from '../../services/samples.js';
-import { SAMPLE_SOURCE } from '../../config/samples.js';
+import { COURSE_SAMPLES, sampleSource } from '../../services/samples.js';
 import { EXTRA_CIRCUITS } from '../../config/extraCircuits.js';
-import { useAsync } from '../../hooks/useAsync.js';
 import { DiagnosticList } from '../common/DiagnosticList.jsx';
 import { countBySeverity } from '../common/diagnostics.js';
 import {
@@ -98,8 +96,6 @@ function SlotSummary({ slotId, slot }) {
 }
 
 function SampleMenu() {
-  const samples = useAsync('sample-list', () => listSamples());
-  const files = samples.data?.files ?? [];
   async function onAction(key) {
     const id = String(key);
     if (id.startsWith('extra:')) {
@@ -114,21 +110,15 @@ function SampleMenu() {
       }
       return;
     }
-    const file = files.find((f) => `course:${f.name}` === id);
+    const file = COURSE_SAMPLES.find((f) => `course:${f.name}` === id);
     if (!file) return;
     try {
-      const res = await loadSample(file);
       await loadIntoSlot('circuit', {
-        text: res.text,
-        name: res.name,
-        source: `github:${SAMPLE_SOURCE.path}/${res.name}`,
-        origin: res.origin,
+        text: file.text,
+        name: file.name,
+        source: sampleSource(file.name),
+        origin: 'course',
       });
-      if (res.errors.length && res.origin === 'snapshot') {
-        toast.warning(t.slot.githubUnreachable, {
-          description: t.slot.loadedFromSnapshot(res.name),
-        });
-      }
     } catch (e) {
       toast.danger(t.slot.couldNotLoad(file.name), { description: e.message });
     }
@@ -141,17 +131,8 @@ function SampleMenu() {
       <Dropdown.Popover placement="bottom start">
         <Dropdown.Menu aria-label={t.slot.samplesMenu} onAction={onAction}>
           <Dropdown.Section>
-            <Header>
-              {samples.data
-                ? t.slot.courseRepoWithOrigin(t.origin.short[samples.data.origin])
-                : t.slot.courseRepo}
-            </Header>
-            {files.length === 0 && (
-              <Dropdown.Item id="loading" textValue={t.common.loading} isDisabled>
-                <Label>{samples.error ? t.slot.unavailable : t.common.loading}</Label>
-              </Dropdown.Item>
-            )}
-            {files.map((f) => (
+            <Header>{t.slot.courseRepo}</Header>
+            {COURSE_SAMPLES.map((f) => (
               <Dropdown.Item key={f.name} id={`course:${f.name}`} textValue={f.name}>
                 <Label>{f.name}</Label>
               </Dropdown.Item>
@@ -198,7 +179,12 @@ export default function FileSlot({ slotId, onGenerate }) {
   };
 
   return (
-    <Card className="gap-3" aria-labelledby={`slot-${slotId}-title`} data-testid={`slot-${slotId}`}>
+    <Card
+      className="gap-3"
+      aria-labelledby={`slot-${slotId}-title`}
+      data-testid={`slot-${slotId}`}
+      data-tour={`slot-${slotId}`}
+    >
       <Card.Header className="flex-row items-start justify-between gap-2">
         <div className="min-w-0">
           <Card.Title id={`slot-${slotId}-title`}>{title}</Card.Title>

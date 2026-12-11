@@ -1,6 +1,6 @@
 /**
- * Where the built-in samples come from (spec §9). Point this at another repository or folder
- * (for example for Phase 2 files) and run `npm run sync-samples`.
+ * Where `npm run sync-samples` copies the course samples from (into src/assets/samples/). Point
+ * this at another repository or folder, for example for Phase 2 files, and run the script again.
  */
 export const SAMPLE_SOURCE = Object.freeze({
   owner: 'nassibehgolizadeh',
@@ -9,10 +9,6 @@ export const SAMPLE_SOURCE = Object.freeze({
   path: 'ProjectFiles',
   ext: '.isc',
 });
-
-/** The listing expires after 6 hours; Refresh bypasses the cache. */
-export const LISTING_TTL_MS = 6 * 60 * 60 * 1000;
-export const FETCH_TIMEOUT_MS = 8000;
 
 export const urls = {
   listing: ({ owner, repo, path, ref } = SAMPLE_SOURCE) =>

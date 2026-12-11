@@ -10,8 +10,8 @@ test('deep link: t with the PDF waveform gives the golden results (spec §6.7)',
   await openHash(page, '#/simulate?sample=t&stimulus=pdf&mode=both&run=1');
   await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
   await expect(page.getByText('Final state = true value of the last vector ✓')).toBeVisible();
-  // Offline: the sample came from the bundled snapshot.
-  await expect(page.getByTestId('slot-circuit')).toContainText('Snapshot');
+  // The sample ships with the app (the fixture fails the test on any request to GitHub).
+  await expect(page.getByTestId('slot-circuit')).toContainText('Course sample');
 
   await page.getByRole('tab', { name: 'Time trace' }).click();
   await expect(page.getByText('1–31 of 31 changes')).toBeVisible();
@@ -25,7 +25,11 @@ test('export: the time trace downloads as CSV with 31 rows', async ({ page }) =>
   await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
   await page.getByRole('button', { name: /^Export/ }).click();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: /Time trace/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Export' })
+    .getByRole('group', { name: 'Gate delay' })
+    .getByRole('button', { name: 'Trace CSV' })
+    .click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^t_pdf_delay_trace_\d{8}-\d{4}\.csv$/);
   const text = readFileSync(await download.path(), 'utf8');

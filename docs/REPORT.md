@@ -1,6 +1,6 @@
 # GateWave — Course Report, Project Phase 1
 
-**Testability** — Dr. Shahin Hessabi — semester 1, 1405–1406
+**Testability** — Dr. Shaahin Hessabi — semester 1, 1405–1406
 **Author:** Amin Kafi — 405207469
 **Source:** [github.com/MohammadaminKafi/gate-wave](https://github.com/MohammadaminKafi/gate-wave)
 
@@ -27,6 +27,9 @@ in the column of its logic level, primary outputs on the right, and wires routed
 and vertically between them. Every wire takes the colour of its value, and every gate input and
 output is labelled with its value at a chosen time of the gate-delay run (or for a chosen vector
 of the true-value run), so the propagation of a change can be followed gate by gate.
+
+A guided tour (Help → Take the tour) introduces every page through small hands-on tasks on
+circuit t, from loading the circuit to changing a gate delay and comparing the runs.
 
 ## 2. Reading the `.isc` file
 
@@ -242,7 +245,7 @@ The waveforms of both runs are in `outputs/t/t_pdf/t_pdf_waveform.svg` and
 
 ## 7. Verification and performance
 
-- **232 automated unit tests** (Vitest), including:
+- **258 automated unit tests** (Vitest), including:
   - exhaustive truth tables for all 8 gate types with 1–4 inputs and all four values;
   - every parser diagnostic, and the statistics and warnings of all 7 course files;
   - the ISCAS-85 `c17` circuit against its Boolean equations;
@@ -255,11 +258,12 @@ The waveforms of both runs are in `outputs/t/t_pdf/t_pdf_waveform.svg` and
   - the trace is identical with and without the useless-event check;
   - shuffling simultaneous events changes nothing;
   - every gate-output change is caused by a change on one of its inputs one gate delay earlier.
-- **35 end-to-end browser tests** (Playwright) cover:
+- **36 end-to-end browser tests** (Playwright) cover:
   - the complete flow, exports, sessions and the report pack;
   - the schematic view: stepping through time, gate details, the gates table and the fan-in
     cone;
-  - cancelling a run, and the offline sample snapshot;
+  - cancelling a run, and that the samples load without contacting GitHub;
+  - the guided tour, step by step, and restoring the user's inputs after it;
   - the single-file build;
   - automated accessibility checks of every page in light and dark themes.
 - **Performance** (one core of a laptop, Node 26):

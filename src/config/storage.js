@@ -9,6 +9,7 @@ export const LOCAL_STORAGE_KEYS = {
 export const IDB = {
   session: { db: 'gatewave-session', store: 'keyval' },
   recent: { db: 'gatewave-recent', store: 'keyval' },
+  // Sample cache of earlier versions: no longer written, still removed.
   samples: { db: 'gatewave-samples', store: 'keyval' },
 };
 

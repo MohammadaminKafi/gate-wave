@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Course | Testability — Project Phase 1 (Dr. Shahin Hessabi), semester 1, 1405–1406 |
+| Course | Testability — Project Phase 1 (Dr. Shaahin Hessabi), semester 1, 1405–1406 |
 | Document | Specification & scope, v1.1 — 2026-12-11 |
 | Status | Draft, ready for implementation |
 | Name | **GateWave** |
@@ -706,6 +706,10 @@ Accordion sections, each with an anchor link:
 ---
 
 ## 9. Built-in samples from GitHub
+
+> **Changed after v1.1:** the app no longer fetches samples at run time. `npm run sync-samples`
+> copies the course circuits and their manifest into `src/assets/samples/`, and every build ships
+> those copies. The listing, content sources and caching below describe the original design.
 
 **Source.** `src/config/samples.js` holds:
 

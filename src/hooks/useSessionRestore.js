@@ -4,6 +4,7 @@ import { toast } from '@heroui/react';
 import { useSim } from '../state/store.js';
 import { applySession } from '../state/actions.js';
 import { loadLastSession } from '../services/storage.js';
+import { useTour } from '../state/tour.js';
 import { t } from '../i18n/en.js';
 
 let offered = false;
@@ -13,7 +14,7 @@ export function useSessionRestore() {
   const [params] = useSearchParams();
   const hasDeepLink = params.has('sample') || params.has('stimulus') || params.has('patterns');
   useEffect(() => {
-    if (offered || hasDeepLink) return;
+    if (offered || hasDeepLink || useTour.getState().active) return;
     offered = true;
     if (useSim.getState().slots.circuit.text) return;
     loadLastSession()

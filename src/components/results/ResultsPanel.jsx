@@ -23,7 +23,26 @@ const TABS = ['summary', 'nets', 'trace', 'waves', 'schematic', 'diagnostics'].m
   R.tabs[id],
 ]);
 
-function Banners({ result, stale }) {
+/** True when the results no longer match the settings (its own subscriptions: see Banners). */
+function useStale() {
+  // Select raw fields: a selector that copies objects would never compare equal (render loop).
+  const settings = useSettings(
+    useShallow((s) => ({
+      delays: s.delays,
+      autoSpacing: s.autoSpacing,
+      initialState: s.initialState,
+      includeBranchesInTrace: s.includeBranchesInTrace,
+      maxEvents: s.maxEvents,
+      maxTraceRows: s.maxTraceRows,
+    })),
+  );
+  return useSim((s) => isResultStale(s, settings));
+}
+
+// Banners subscribe to the settings themselves, so changing one re-renders the banners but not
+// the open results tab.
+function Banners({ result }) {
+  const stale = useStale();
   const o = result.summary.options;
   return (
     <div className="flex flex-col gap-2">
@@ -75,18 +94,6 @@ export default function ResultsPanel() {
       running: s.run.status === 'running',
     })),
   );
-  // Select raw fields: a selector that copies objects would never compare equal (render loop).
-  const settings = useSettings(
-    useShallow((s) => ({
-      delays: s.delays,
-      autoSpacing: s.autoSpacing,
-      initialState: s.initialState,
-      includeBranchesInTrace: s.includeBranchesInTrace,
-      maxEvents: s.maxEvents,
-      maxTraceRows: s.maxTraceRows,
-    })),
-  );
-  const stale = useSim((s) => isResultStale(s, settings));
   const setTab = (k) => useSim.setState({ tab: String(k) });
 
   if (!result) {
@@ -107,23 +114,23 @@ export default function ResultsPanel() {
   }
   const { summary } = result;
   return (
-    <section aria-label={R.region} className="flex min-w-0 flex-col gap-3">
+    <section aria-label={R.region} data-tour="results" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">
           {R.heading(summary.circuitName, summary.stimulusName)}
         </h2>
         <span className="text-sm text-muted">{t.run.modeNames[summary.mode]}</span>
-        <div className="ms-auto">
+        <div className="ms-auto" data-tour="export">
           <ExportMenu result={result} />
         </div>
       </div>
-      <Banners result={result} stale={stale} />
+      <Banners result={result} />
       {result.available && (
         <Tabs selectedKey={tab} onSelectionChange={setTab} className="min-w-0">
           <Tabs.ListContainer className="overflow-x-auto">
             <Tabs.List aria-label={R.tabsAria}>
               {TABS.map(([id, label], i) => (
-                <Tabs.Tab key={id} id={id}>
+                <Tabs.Tab key={id} id={id} className="whitespace-nowrap">
                   {i > 0 && <Tabs.Separator />}
                   {label}
                   <Tabs.Indicator />

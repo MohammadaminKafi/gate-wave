@@ -140,11 +140,6 @@ export const IconFile = (p) => (
     <path d="M14 3v6h6" />
   </Svg>
 );
-export const IconRefresh = (p) => (
-  <Svg {...p}>
-    <path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" />
-  </Svg>
-);
 export const IconInfo = (p) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -261,5 +256,16 @@ export const IconBug = (p) => (
   <Svg {...p}>
     <rect x="8" y="6" width="8" height="14" rx="4" />
     <path d="M19 7l-3 2M5 7l3 2M19 13h-3M5 13h3M19 19l-3-2M5 19l3-2M12 6V3" />
+  </Svg>
+);
+export const IconCompass = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" />
+  </Svg>
+);
+export const IconPointer = (p) => (
+  <Svg {...p}>
+    <path d="M4 4l6.5 16 2.3-6.7L19.5 11z" />
   </Svg>
 );

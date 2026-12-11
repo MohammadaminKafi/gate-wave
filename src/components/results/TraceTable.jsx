@@ -24,9 +24,9 @@ import { t } from '../../i18n/en.js';
 const GROUP_PAGE = 100;
 const T = t.trace;
 
-function Toggle({ label, isSelected, onChange }) {
+function Toggle({ label, isSelected, onChange, tour }) {
   return (
-    <Switch isSelected={isSelected} onChange={onChange} size="sm">
+    <Switch isSelected={isSelected} onChange={onChange} size="sm" data-tour={tour}>
       <Switch.Content>
         <Switch.Control>
           <Switch.Thumb />
@@ -255,10 +255,7 @@ export default function TraceTable({ result, netTable }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <Toggle label={T.hideBranches} isSelected={hideBranches} onChange={setHideBranches} />
-        <Toggle label={T.poOnly} isSelected={poOnly} onChange={setPoOnly} />
-        <Toggle label={T.groupByTime} isSelected={grouped} onChange={setGrouped} />
+      <div className="flex flex-wrap items-end gap-3">
         <SearchField value={query} onChange={setQuery} className="w-44">
           <Label className="text-xs">{T.net}</Label>
           <SearchField.Group>
@@ -277,6 +274,11 @@ export default function TraceTable({ result, netTable }) {
         >
           <IconDownload /> {active ? T.exportFiltered : T.exportAll}
         </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Toggle label={T.hideBranches} isSelected={hideBranches} onChange={setHideBranches} />
+        <Toggle label={T.poOnly} isSelected={poOnly} onChange={setPoOnly} tour="trace-po-only" />
+        <Toggle label={T.groupByTime} isSelected={grouped} onChange={setGrouped} />
       </div>
       {nets && nets.length === 0 ? (
         <Empty title={T.noNet(query)} />

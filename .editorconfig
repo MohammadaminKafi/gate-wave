@@ -9,7 +9,7 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 
 # Exact-byte benchmark files: leave line endings and whitespace untouched.
-[{tests/fixtures/**,public/samples/**,src/assets/extra-circuits/**}]
+[{tests/fixtures/**,src/assets/samples/**,src/assets/extra-circuits/**}]
 end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = false

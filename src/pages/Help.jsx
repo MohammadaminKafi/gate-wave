@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Accordion } from '@heroui/react';
+import { Accordion, Button } from '@heroui/react';
 import { SECTIONS } from '../help/sections.jsx';
-import { IconLink } from '../components/common/icons.jsx';
+import { IconCompass, IconLink } from '../components/common/icons.jsx';
+import { startTour } from '../state/tour.js';
 import { t } from '../i18n/en.js';
 
 /** Help (spec §8.5): one accordion section per topic; #/help/<id> opens and scrolls to it. */
@@ -17,9 +18,23 @@ export default function Help() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{t.help.title}</h1>
-      <p className="mt-1 text-sm text-muted">{t.help.subtitle}</p>
-      <nav aria-label={t.help.topics} className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="me-auto">
+          <h1 className="text-2xl font-semibold tracking-tight">{t.help.title}</h1>
+          <p className="mt-1 text-sm text-muted">{t.help.subtitle}</p>
+        </div>
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <Button onPress={startTour}>
+            <IconCompass /> {t.tour.start}
+          </Button>
+          <p className="text-xs text-muted">{t.tour.startHint}</p>
+        </div>
+      </div>
+      <nav
+        aria-label={t.help.topics}
+        data-tour="help-topics"
+        className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm"
+      >
         {SECTIONS.map((s) => (
           <a
             key={s.id}

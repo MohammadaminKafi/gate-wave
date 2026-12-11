@@ -435,7 +435,12 @@ export default function WaveformViewer({ result, netTable }) {
       </p>
 
       {readout && (
-        <div className="rounded-xl border border-separator p-3" aria-live="polite">
+        <div
+          className="rounded-xl border border-separator p-3"
+          aria-live="polite"
+          data-tour="wave-readout"
+          data-pinned={cursor.pinned ? '' : undefined}
+        >
           <div className="mb-2 flex items-center gap-2 text-sm">
             <span className="font-medium">{W.cursor(cursor.t.toFixed(2))}</span>
             {cursor.pinned && (

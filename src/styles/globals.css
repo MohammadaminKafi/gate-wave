@@ -56,6 +56,53 @@ body {
   color: var(--foreground);
 }
 
+/* Scrollbars: one style everywhere. HeroUI's scroll areas read these variables, and
+   scrollbar-color is inherited by every other scroll container (the page, tables, code views).
+   The thumb keeps at least 3:1 contrast with the surfaces it sits on (WCAG 1.4.11); the width
+   stays the browser default, since a thin thumb is too small a target for some users. */
+:root,
+.light,
+[data-theme='light'],
+.dark,
+[data-theme='dark'] {
+  --scrollbar-thumb: color-mix(in oklch, var(--foreground) 50%, var(--background));
+  --scrollbar-track: transparent;
+  --scrollbar-width: auto;
+}
+
+html {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  .light,
+  [data-theme='light'],
+  .dark,
+  [data-theme='dark'] {
+    --scrollbar-thumb: var(--foreground);
+  }
+}
+
+/* Browsers without scrollbar-color (Safari before 26.2) style the WebKit scrollbar parts. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb) padding-box;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--scrollbar-track);
+  }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -210,5 +257,94 @@ body {
   .gw-hero-cursor {
     animation: none;
     transform: translateX(260px);
+  }
+}
+
+/* Guided tour (src/components/tour/Tour.jsx). The spotlight dims everything but the highlighted
+   element and lets clicks through; the card sits above the sticky header and below dialogs. */
+[data-tour] {
+  scroll-margin: 5rem 1rem 1rem;
+}
+:root,
+.light,
+[data-theme='light'] {
+  --gw-tour-dim: rgb(0 0 0 / 0.42);
+}
+.dark,
+[data-theme='dark'] {
+  --gw-tour-dim: rgb(0 0 0 / 0.6);
+}
+.gw-tour-spot {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 200vmax var(--gw-tour-dim);
+  opacity: 0;
+}
+.gw-tour-spot[data-mode='hole'] {
+  opacity: 1;
+}
+.gw-tour-spot[data-mode='all'] {
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  box-shadow: 0 0 0 200vmax var(--gw-tour-dim);
+  opacity: 1;
+}
+.gw-tour-card {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: min(22rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  padding: 1rem 1.125rem;
+  border-radius: 1.25rem;
+  background: var(--overlay);
+  color: var(--foreground);
+  box-shadow: var(--overlay-shadow);
+  outline: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
+  /* Hidden until the first frame has placed it (opacity keeps it focusable). */
+  opacity: 0;
+}
+.gw-tour-card[data-place] {
+  opacity: 1;
+}
+.gw-tour-card[data-place='dock'] {
+  top: auto;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  width: auto;
+  max-height: 50dvh;
+}
+.gw-tour-task {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--accent-soft);
+}
+.gw-tour-task[data-done] {
+  background: var(--success-soft);
+}
+/* The soft-foreground colours keep text readable on the soft backgrounds (WCAG AA). */
+.gw-tour-label {
+  color: var(--accent-soft-foreground);
+}
+.gw-tour-task[data-done] .gw-tour-label {
+  color: var(--success-soft-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-tour-spot,
+  .gw-tour-card {
+    transition: opacity 160ms ease;
   }
 }

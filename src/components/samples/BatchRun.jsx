@@ -65,7 +65,7 @@ export default function BatchRun({ files }) {
   };
 
   return (
-    <Card>
+    <Card data-tour="batch-run" data-done={state.rows ? '' : undefined}>
       <Card.Header className="flex-row flex-wrap items-start justify-between gap-2">
         <div>
           <Card.Title>{B.title}</Card.Title>
@@ -81,7 +81,13 @@ export default function BatchRun({ files }) {
               <IconDownload /> {B.csv}
             </Button>
           )}
-          <Button size="sm" onPress={run} isPending={state.running} isDisabled={ready.length === 0}>
+          <Button
+            size="sm"
+            onPress={run}
+            isPending={state.running}
+            isDisabled={ready.length === 0}
+            data-tour="batch-run-button"
+          >
             <IconPlay /> {B.run(ready.length)}
           </Button>
         </div>

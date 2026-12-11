@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Downloads the course benchmark files into public/samples/ with a manifest
-// (name, size, sha, fetchedAt), so the app works even when GitHub is unreachable (spec §9).
+// Copies the course benchmark files into src/assets/samples/ with a manifest
+// (name, size, sha, fetchedAt). The app ships these copies and never fetches samples itself.
 // The sha is git's blob hash, the same value the GitHub Contents API reports.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SAMPLE_SOURCE, urls } from '../src/config/samples.js';
 
-const outDir = fileURLToPath(new URL('../public/samples/', import.meta.url));
+const outDir = fileURLToPath(new URL('../src/assets/samples/', import.meta.url));
 const manifestPath = join(outDir, 'manifest.json');
 const gitBlobSha = (buf) =>
   createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
@@ -59,4 +59,4 @@ for (const { name } of await listing()) {
 files.sort((a, b) => a.name.localeCompare(b.name));
 const manifest = { source: SAMPLE_SOURCE, fetchedAt: new Date().toISOString(), files };
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`wrote ${files.length} files and manifest.json to public/samples/`);
+console.log(`wrote ${files.length} files and manifest.json to src/assets/samples/`);

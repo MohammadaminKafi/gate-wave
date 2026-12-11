@@ -198,7 +198,7 @@ export default function SummaryTab({ result, netTable }) {
   const poNames = summary.poNets.map((n) => netTable?.names[n] ?? String(n));
   const d = summary.delay;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-tour="summary">
       {summary.consistent != null && (
         <Alert status={summary.consistent ? 'success' : 'danger'}>
           <Alert.Indicator />

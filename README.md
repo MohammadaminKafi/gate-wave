@@ -8,7 +8,7 @@ command-line tool runs the same engine.
 
 - Repository: [github.com/MohammadaminKafi/gate-wave](https://github.com/MohammadaminKafi/gate-wave)
 - Live site: <https://mohammadaminkafi.github.io/gate-wave/>
-- Course: Testability — Project Phase 1, Dr. Shahin Hessabi, semester 1, 1405–1406
+- Course: Testability — Project, Dr. Shaahin Hessabi, semester 1, 1405–1406
 - Author: Amin Kafi (student number 405207469)
 
 ## Run it
@@ -124,10 +124,13 @@ first command.
    changes or play them) or for any vector of a true-value run. A gates table lists the same
    values for circuits of any size; above 400 gates the drawing shows one output's fan-in cone.
    The circuit card's **Schematic** button shows the structure before any run.
-2. **Samples** — the 7 course circuits, fetched live from the course GitHub repository (with a
-   cache and a bundled snapshot when GitHub is unreachable), plus extra test circuits and a
-   "run all samples" check.
+2. **Samples** — the 7 course circuits (copies from the course repository that ship with the
+   app, so nothing is downloaded), plus extra test circuits and a "run all samples" check.
 3. **Help** — the file formats, logic tables, both algorithms with a worked example on t, and FAQ.
+   **Take the tour** (top of the Help page) walks through every page with small hands-on tasks:
+   load circuit t, generate the PDF stimulus, run it, read each result view, then slow the AND
+   gates down and run again. Each task is checked live and has a "Do it for me" button. The tour
+   sets your own inputs and settings aside and offers to restore them when it ends.
 
 Deep link examples: `#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1`, and
 `#/simulate?sample=t&stimulus=pdf&mode=both&run=1&tab=schematic&time=3` for the schematic at t = 3.
@@ -145,7 +148,7 @@ npm run check          # lint + test + build + landing-page size budget
 The end-to-end tests need Playwright's Chromium and, once per machine, its system libraries:
 `npx playwright install chromium` and `sudo npx playwright install-deps chromium`. They build the
 app under `/gate-wave/` and serve it on port 59517, so a server already on 59500 is not
-affected; GitHub is blocked so the bundled samples are used. They are served by
+affected; they also check that the app never contacts GitHub for samples. They are served by
 `scripts/serve.mjs`, so they also check its security headers. To test a running server instead:
 `E2E_BASE_URL=http://127.0.0.1:59500/ npm run e2e`.
 
@@ -153,8 +156,7 @@ affected; GitHub is blocked so the bundled samples are used. They are served by
 
 `.github/workflows/deploy.yml` runs lint, tests, build, size check and the e2e tests on every
 push and pull request. On `main` (with Settings → Pages → Source set to **GitHub Actions**) its
-deploy job then publishes the site: it refreshes the sample snapshot (`npm run sync-samples`)
-and builds with `BASE_PATH=/<repository>/`. The deploy job skips itself while the repository is
+deploy job then publishes the site, built with `BASE_PATH=/<repository>/`. The deploy job skips itself while the repository is
 private. You can also run the workflow by hand (Actions → Deploy → Run workflow).
 
 Source maps stay off in public builds.
@@ -166,15 +168,16 @@ src/engine/        pure ES modules (no DOM): parsers, circuit model, logic, simu
                    priority queue, trace queries, formatters, waveform scene, schematic layout
 src/workers/       sim.worker.js (thin), simHost.js (request handlers), simClient.js (promise API)
 src/pages/         Landing, Simulator, Samples, Help, NotFound
-src/components/    layout, inputs, simulator, results, schematic, samples, common
-src/state/         Zustand stores (simulator, settings) and actions
-src/services/      samples (GitHub → cache → snapshot), storage (IndexedDB), files
+src/components/    layout, inputs, simulator, results, schematic, samples, tour, common
+src/state/         Zustand stores (simulator, settings, UI overlays, tour) and actions
+src/tour/          guided tour: steps (tasks and checks), card placement, set-aside session
+src/services/      samples (the bundled course circuits), storage (IndexedDB), files
 src/help/          Help page widgets (the text itself is in src/i18n/en.js)
 src/i18n/en.js     every user-facing string of the interface
 cli/gatewave.mjs   command-line tool
 scripts/           serve (production server), sync-samples, bench, gen-circuit, check-size
 deploy/            systemd unit and install script for the public server
-public/samples/    bundled snapshot of the course circuits (npm run sync-samples)
+src/assets/        the course circuits (update with npm run sync-samples) and extra circuits
 tests/             Vitest suites and byte-exact fixtures
 e2e/               Playwright suites
 docs/              PROJECT_SPEC.md (specification), REPORT.md (course report draft)
