@@ -39,6 +39,11 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
   },
   {
+    // Help content is a data module (an array of section components), not a component file.
+    files: ['src/help/**/*.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['src/engine/**/*.js'],
     languageOptions: { globals: { ...globals['shared-node-browser'] } },
   },

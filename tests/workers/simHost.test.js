@@ -209,3 +209,30 @@ describe('simulation host (worker side)', () => {
     );
   });
 });
+
+describe('samples support', () => {
+  test('inspect and batch over the course files', () => {
+    const host = createSimHost();
+    const items = ['t', 'b1', 'majority'].map((n) => ({
+      name: `${n}.isc`,
+      text: fixture(`course/${n}.isc`),
+    }));
+    const info = call(host, 'inspect', { items }).items;
+    expect(info.map((x) => [x.name, x.ok, x.stats.gates, x.warnings])).toEqual([
+      ['t.isc', true, 8, 3],
+      ['b1.isc', true, 16, 6],
+      ['majority.isc', true, 12, 1],
+    ]);
+    const res = call(host, 'batch', {
+      items: [...items, { name: 'loop.isc', text: fixture('loop.isc') }],
+      count: 32,
+    });
+    expect(res._progress.length).toBe(4);
+    expect(
+      res.rows
+        .slice(0, 3)
+        .every((r) => r.ok && r.consistent && r.vectors === 32 && r.unsettled === 0),
+    ).toBe(true);
+    expect(res.rows[3]).toMatchObject({ name: 'loop.isc', ok: false });
+  });
+});

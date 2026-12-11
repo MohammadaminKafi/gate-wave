@@ -467,6 +467,73 @@ export function createSimHost() {
       return { bytes, runs: summary, files: files.map((f) => f.path) };
     },
 
+    /** Statistics of circuits without keeping them (Samples page cards). */
+    inspect({ items }) {
+      return {
+        items: items.map(({ name, text }) => {
+          const { circuit, diagnostics } = parseIsc(text, { fileName: name });
+          const count = (sev) => diagnostics.filter((d) => d.severity === sev).length;
+          return {
+            name,
+            ok: !!circuit,
+            stats: circuit ? circuit.stats : null,
+            pos: circuit ? [...circuit.poNets].map((n) => circuit.names[n]) : [],
+            errors: count('error'),
+            warnings: count('warning'),
+          };
+        }),
+      };
+    },
+
+    /**
+     * "Run all samples": each circuit gets `count` random vectors seeded by its name, both modes,
+     * plus the AT-11 consistency check (final gate-delay state = true value of the last vector).
+     */
+    batch({ items, count = 32, options = {} }, progress) {
+      const rows = [];
+      items.forEach(({ name, text }, i) => {
+        progress?.({ phase: 'batch', done: i, total: items.length, current: name });
+        const t0 = now();
+        const { circuit, diagnostics } = parseIsc(text, { fileName: name });
+        if (!circuit) {
+          rows.push({
+            name,
+            ok: false,
+            error: diagnostics.find((d) => d.severity === 'error')?.message ?? 'Parse error',
+          });
+          return;
+        }
+        try {
+          const seed = circuit.name;
+          const { stimulus } = generateStimulus(circuit, { preset: 'random', count, seed });
+          const tv = simulateTrueValue(circuit, stimulus, options);
+          const gd = simulateGateDelay(circuit, stimulus, options);
+          const last = getTrueValueRow(tv, stimulus.rowCount - 1, new Uint8Array(circuit.netCount));
+          rows.push({
+            name,
+            ok: true,
+            circuit: circuit.name,
+            pis: circuit.stats.pis,
+            pos: circuit.stats.pos,
+            gates: circuit.stats.gates,
+            vectors: stimulus.rowCount,
+            seed,
+            events: gd.stats.eventsProcessed,
+            changes: gd.trace.length,
+            settleTime: gd.settleTime,
+            criticalDelay: gd.config.criticalDelay,
+            status: gd.status,
+            unsettled: gd.settle.state.reduce((n, x) => n + (x === UNSETTLED ? 1 : 0), 0),
+            consistent: gd.status === 'complete' && last.every((v, k) => v === gd.finalValues[k]),
+            wallMs: now() - t0,
+          });
+        } catch (e) {
+          rows.push({ name, ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+      });
+      return { rows };
+    },
+
     release({ keys = [] }) {
       for (const k of keys) {
         circuits.delete(k);

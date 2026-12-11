@@ -49,3 +49,22 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Landing hero: a cursor sweeping across the timing diagram. */
+@keyframes gw-sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(560px);
+  }
+}
+.gw-hero-cursor {
+  animation: gw-sweep 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gw-hero-cursor {
+    animation: none;
+    transform: translateX(260px);
+  }
+}
