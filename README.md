@@ -6,9 +6,9 @@ browser, in Web Workers, and shows the results as tables, a time trace and inter
 waveforms. A Node command-line tool runs the same engine.
 
 - Repository: [github.com/MohammadaminKafi/gate-wave](https://github.com/MohammadaminKafi/gate-wave)
-- Live site: <https://mohammadaminkafi.github.io/gate-wave/> (published after the submission deadline)
+- Live site: <https://mohammadaminkafi.github.io/gate-wave/>
 - Course: Testability — Project Phase 1, Dr. Shahin Hessabi, semester 1, 1405–1406
-- Team: _student 1 – number_, _student 2 – number_ (also set them in `src/config/course.js`)
+- Author: Amin Kafi (student number 405207469)
 
 ## Run it
 
@@ -19,18 +19,19 @@ npm ci
 npm run preview        # builds, then serves the production build
 ```
 
-Open <http://localhost:59500>. On a server, use `http://<server-ip>:59500` (open the port with
-`sudo ufw allow 59500/tcp`, ideally for your own IP only).
+Open <http://localhost:59500>. To make it reachable from other machines, use the public server
+below, not `npm run dev` or `npm run preview`: those are development servers.
 
 > A built app **cannot be opened by double-clicking `dist/index.html`**: browsers block module
 > scripts and workers on `file://`. Use `npm run preview`, the CLI below, or the single-file build.
 
-| Purpose                     | Command                                         | URL                                           |
-| --------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| Development, hot reload     | `npm run dev`                                   | `http://<host>:59500/`                        |
-| Production build + preview  | `npm run preview`                               | `http://<host>:59500/`                        |
-| Single file for offline use | `npm run build:single`                          | open `dist-single/index.html` by double-click |
-| Keep it running             | `pm2 start npm --name gate-wave -- run preview` |                                               |
+| Purpose                     | Command                             | URL                                           |
+| --------------------------- | ----------------------------------- | --------------------------------------------- |
+| Development, hot reload     | `npm run dev`                       | `http://<host>:59500/`                        |
+| Production build + preview  | `npm run preview`                   | `http://<host>:59500/`                        |
+| Production server           | `npm run serve`                     | `http://<host>:59500/`                        |
+| Single file for offline use | `npm run build:single`              | open `dist-single/index.html` by double-click |
+| Public server (systemd)     | see [Public server](#public-server) | `http://<server-ip>:59500/`                   |
 
 To reach the dev or preview server through a hostname, list it: `ALLOWED_HOSTS=dev.example.com npm run dev`.
 IP addresses and `localhost` are always allowed. `PORT=<n>` changes the port.
@@ -39,6 +40,55 @@ Over plain `http://<ip>` the browser has no secure context: the clipboard is una
 GateWave offers downloads instead. Everything else works. For a secure context during
 development, tunnel the port: `ssh -N -L 59500:localhost:59500 user@server`, then open
 <http://localhost:59500>.
+
+## Public server
+
+`scripts/serve.mjs` is the production web server: one file, Node built-ins only. It serves a
+build (`ROOT`, default `dist`) on `HOST:PORT` (default `0.0.0.0:59500`).
+
+- **Only the build is reachable.** Every file is read into memory at start-up; a request path is
+  looked up in that list and never joined onto the file system, so path traversal has nothing
+  to reach. Dotfiles and source maps are not loaded.
+- **GET and HEAD only.** Other methods get 405; request bodies, URLs over 2 KB and headers over
+  8 KB are refused.
+- **Security headers** on every response: a Content-Security-Policy with no `unsafe-inline` or
+  `unsafe-eval` (the one inline script is allowed by its hash, and the `<style>` elements React
+  Aria adds get a nonce that is new on every page load), `X-Content-Type-Options`,
+  `X-Frame-Options` and `frame-ancestors` (no framing), `Referrer-Policy: no-referrer`, a
+  `Permissions-Policy` that turns off camera, microphone, location and the like, and
+  `Cross-Origin-Opener-Policy` / `Cross-Origin-Resource-Policy`.
+- **Limits** against slow or flooding clients: 10 s to send the headers, 15 s per request, 5 s
+  keep-alive, at most 128 open connections and 100 requests per second (bursts of 600) per
+  client (IPv6 clients are counted per /64), 4096 connections in all. Rejections are logged, at
+  most 10 lines a minute per client.
+- Hashed assets are cached for a year; brotli and gzip are prepared once at start-up.
+
+The e2e tests run against this server, and fail on any Content-Security-Policy violation.
+Builds also carry the policy as a `<meta>` tag, for hosts that cannot send headers (GitHub
+Pages).
+
+**As a service.** `deploy/install.sh` installs it as the systemd service `gate-wave`:
+
+```bash
+npm ci && npm run build
+sudo NODE_BIN="$(command -v node)" sh deploy/install.sh
+```
+
+The script copies the build, the server and the Node binary to `/opt/gate-wave` (owned by
+root), installs `deploy/gate-wave.service`, restarts it and opens 59500/tcp in ufw. The service
+runs as a throwaway user (`DynamicUser`) that can write nowhere, cannot see `/home`, has no
+capabilities, may bind only port 59500, and is limited to 512 MB of memory and one CPU core.
+`systemd-analyze security gate-wave` rates the sandbox. To update, run the same two commands.
+
+```bash
+systemctl status gate-wave            # state and the last log lines
+journalctl -u gate-wave -f            # log
+sudo systemctl disable --now gate-wave && sudo rm -r /opt/gate-wave \
+  /etc/systemd/system/gate-wave.service && sudo ufw delete allow 59500/tcp   # remove it
+```
+
+The server speaks plain HTTP. HTTPS needs a certificate, which in practice means a domain
+name pointing at the server; the GitHub Pages copy is served over HTTPS.
 
 ## Command-line tool
 
@@ -87,23 +137,17 @@ npm run check          # lint + test + build + landing-page size budget
 The end-to-end tests need Playwright's Chromium and, once per machine, its system libraries:
 `npx playwright install chromium` and `sudo npx playwright install-deps chromium`. They build the
 app under `/gate-wave/` and serve it on port 59517, so a server already on 59500 is not
-affected; GitHub is blocked so the bundled samples are used. To test a running server instead:
+affected; GitHub is blocked so the bundled samples are used. They are served by
+`scripts/serve.mjs`, so they also check its security headers. To test a running server instead:
 `E2E_BASE_URL=http://127.0.0.1:59500/ npm run e2e`.
 
 ## Deployment (GitHub Pages)
 
 `.github/workflows/deploy.yml` runs lint, tests, build, size check and the e2e tests on every
-push and pull request. The deploy job runs only on `main` **and only while the repository is
-public**, so it skips itself before the deadline.
-
-The course rules give a zero to both the copier and the copied: keep the repository private
-until the submission deadline (Settings → General → Danger Zone → Change repository visibility).
-To publish afterwards:
-
-1. Make the repository public.
-2. Settings → Pages → Source → **GitHub Actions**.
-3. Push to `main` or run the workflow manually. The site is built with
-   `BASE_PATH=/<repository>/` and the sample snapshot is refreshed (`npm run sync-samples`) first.
+push and pull request. On `main` (with Settings → Pages → Source set to **GitHub Actions**) its
+deploy job then publishes the site: it refreshes the sample snapshot (`npm run sync-samples`)
+and builds with `BASE_PATH=/<repository>/`. The deploy job skips itself while the repository is
+private. You can also run the workflow by hand (Actions → Deploy → Run workflow).
 
 Source maps stay off in public builds.
 
@@ -119,7 +163,8 @@ src/state/         Zustand stores (simulator, settings) and actions
 src/services/      samples (GitHub → cache → snapshot), storage (IndexedDB), files
 src/help/          Help page content
 cli/gatewave.mjs   command-line tool
-scripts/           sync-samples, bench, gen-circuit, check-size
+scripts/           serve (production server), sync-samples, bench, gen-circuit, check-size
+deploy/            systemd unit and install script for the public server
 public/samples/    bundled snapshot of the course circuits (npm run sync-samples)
 tests/             Vitest suites and byte-exact fixtures
 e2e/               Playwright suites

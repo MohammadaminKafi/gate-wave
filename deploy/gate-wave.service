@@ -1,0 +1,71 @@
+# GateWave's public web server (scripts/serve.mjs) on port 59500.
+# Installed by deploy/install.sh, which copies the build, the server script and a Node binary to
+# /opt/gate-wave (owned by root). The service runs as a throwaway user that can write nowhere
+# and cannot see /home.
+[Unit]
+Description=GateWave web server (port 59500)
+Documentation=https://github.com/MohammadaminKafi/gate-wave
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/gate-wave/bin/node /opt/gate-wave/serve.mjs
+ExecReload=/bin/kill -HUP $MAINPID
+Environment=NODE_ENV=production HOST=:: PORT=59500 ROOT=/opt/gate-wave/dist
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=10s
+
+# Identity and privileges
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+# File system: read-only everywhere, no /home, private /tmp and /dev
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+
+# Kernel and other processes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+KeyringMode=private
+
+# Network: IP sockets only, and it may bind this one port and no other
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SocketBindAllow=tcp:59500
+SocketBindDeny=any
+
+# System calls (Node's JIT needs writable and executable memory, so MemoryDenyWriteExecute
+# stays off)
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+# Resources, so a flood cannot starve the other services on this machine
+MemoryMax=512M
+CPUQuota=100%
+TasksMax=64
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

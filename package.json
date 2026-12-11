@@ -13,6 +13,7 @@
     "build:single": "vite build --mode single",
     "prepreview": "vite build",
     "preview": "vite preview",
+    "serve": "vite build && node scripts/serve.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",

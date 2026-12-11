@@ -5,6 +5,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { contentSecurityPolicy } from './scripts/serve.mjs';
 
 const DEFAULT_PORT = 59500;
 
@@ -55,6 +56,26 @@ function inlineFavicon() {
   };
 }
 
+/**
+ * Puts the Content-Security-Policy into index.html as a <meta> tag, for hosts that cannot send
+ * headers (GitHub Pages). scripts/serve.mjs also sends the stricter header version.
+ */
+function cspMeta() {
+  return {
+    name: 'gatewave-csp-meta',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html.replace(
+          /<meta charset="UTF-8" \/>/,
+          (charset) =>
+            `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(html, { meta: true })}" />`,
+        ),
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   const PORT = Number(process.env.PORT ?? DEFAULT_PORT);
@@ -63,9 +84,13 @@ export default defineConfig(({ mode }) => {
   return {
     base: single ? './' : (process.env.BASE_PATH ?? '/'),
     publicDir: single ? false : 'public',
-    plugins: [react(), tailwindcss(), single && inlineFavicon(), single && viteSingleFile()].filter(
-      Boolean,
-    ),
+    plugins: [
+      react(),
+      tailwindcss(),
+      !single && cspMeta(),
+      single && inlineFavicon(),
+      single && viteSingleFile(),
+    ].filter(Boolean),
     resolve: {
       alias: { '#platform': fileURLToPath(new URL(platform, import.meta.url)) },
     },
