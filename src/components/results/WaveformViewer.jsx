@@ -1,8 +1,441 @@
-import { Empty } from '../common/Empty.jsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Button,
+  Chip,
+  Dropdown,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+  Tooltip,
+} from '@heroui/react';
+import { getSimSession } from '../../workers/simClient.js';
+import { useAsync } from '../../hooks/useAsync.js';
+import { useDomTheme } from '../layout/theme.js';
+import { buildScene, LAYOUT, LIGHT_PALETTE } from '../../engine/waveform/scene.js';
+import { sceneToSvg } from '../../engine/waveform/svg.js';
+import { downloadName } from '../../engine/formatters/common.js';
+import { downloadFile } from '../../services/files.js';
+import { useSim } from '../../state/store.js';
+import { paintScene, readThemePalette } from './wavePainter.js';
+import { ValueBadge } from '../common/ValueBadge.jsx';
+import {
+  IconChevronDown,
+  IconClose,
+  IconDownload,
+  IconFit,
+  IconZoomIn,
+  IconZoomOut,
+} from '../common/icons.jsx';
 
-/** Placeholder until the canvas waveform viewer lands (milestone M4). */
-export default function WaveformViewer() {
+const MAX_NETS = 200;
+const MIN_SPAN = 2;
+
+/** Value of segment row i at time t (-1 when outside, 4 = several changes in one pixel). */
+function valueAt(seg, i, t) {
+  for (let k = seg.offsets[i]; k < seg.offsets[i + 1]; k++) {
+    if (t >= seg.start[k] && (t < seg.end[k] || k === seg.offsets[i + 1] - 1)) return seg.value[k];
+  }
+  return -1;
+}
+
+function findNet(table, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return -1;
+  const i = table.names.findIndex((n) => n.toLowerCase() === q);
+  return i >= 0 ? i : table.aliases.findIndex((a) => a.some((x) => x.toLowerCase() === q));
+}
+
+export default function WaveformViewer({ result, netTable }) {
+  const { runKey, summary } = result;
+  const end = summary.delay.endTime;
+  const defaultNets = useMemo(() => {
+    const out = [];
+    for (let n = 0; n < netTable.names.length; n++) if (netTable.kind[n] === 0) out.push(n);
+    for (const n of summary.poNets) if (!out.includes(n)) out.push(n);
+    return out;
+  }, [netTable, summary.poNets]);
+  const [nets, setNets] = useState(defaultNets);
+  const [view, setView] = useState({ t0: 0, t1: end });
+  const [width, setWidth] = useState(900);
+  const [cursor, setCursor] = useState(null); // { t, pinned }
+  const [query, setQuery] = useState('');
+  const [addError, setAddError] = useState(null);
+  const wrapRef = useRef(null);
+  const canvasRef = useRef(null);
+  const drag = useRef(null);
+  const domTheme = useDomTheme();
+  // Canvas colours follow the theme applied to <html>.
+  const palette = useMemo(() => (domTheme, readThemePalette()), [domTheme]);
+
+  // Track the available width.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) =>
+      setWidth(Math.max(320, Math.floor(e.contentRect.width))),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const plotW = width - LAYOUT.labelWidth - LAYOUT.padRight;
+  const key = `${runKey}:${nets.join(',')}:${view.t0.toFixed(4)}:${view.t1.toFixed(4)}:${plotW}`;
+  const { data: seg } = useAsync(nets.length ? key : null, () =>
+    getSimSession().request('getWaveform', {
+      runKey,
+      nets,
+      t0: view.t0,
+      t1: view.t1,
+      pixels: plotW,
+    }),
+  );
+
+  const scene = useMemo(() => {
+    if (!seg || !palette || seg.offsets.length !== nets.length + 1) return null;
+    const rows = nets.map((n, i) => ({
+      label: netTable.names[n],
+      sublabel:
+        netTable.kind[n] === 0
+          ? 'PI'
+          : summary.poNets.includes(n)
+            ? 'PO'
+            : netTable.kind[n] === 2
+              ? 'br'
+              : '',
+      start: seg.start.subarray(seg.offsets[i], seg.offsets[i + 1]),
+      end: seg.end.subarray(seg.offsets[i], seg.offsets[i + 1]),
+      value: seg.value.subarray(seg.offsets[i], seg.offsets[i + 1]),
+    }));
+    return buildScene({
+      rows,
+      t0: view.t0,
+      t1: view.t1,
+      width,
+      markers: seg.rowTimes,
+      cursor: cursor?.t ?? null,
+      palette,
+    });
+  }, [seg, palette, nets, netTable, summary.poNets, view, width, cursor]);
+
+  // Paint.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !scene) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(scene.width * dpr);
+    canvas.height = Math.round(scene.height * dpr);
+    canvas.style.width = `${scene.width}px`;
+    canvas.style.height = `${scene.height}px`;
+    paintScene(canvas.getContext('2d'), scene, dpr);
+  }, [scene]);
+
+  const timeAtX = (x) => view.t0 + ((x - LAYOUT.labelWidth) / plotW) * (view.t1 - view.t0);
+  const clampView = (t0, t1) => {
+    const span = Math.min(Math.max(t1 - t0, MIN_SPAN), Math.max(end * 1.5, MIN_SPAN * 2));
+    const a = Math.max(-span * 0.05, Math.min(t0, end + span * 0.05 - span));
+    return { t0: a, t1: a + span };
+  };
+
+  const zoom = (factor, aroundT = (view.t0 + view.t1) / 2) => {
+    const span = (view.t1 - view.t0) * factor;
+    const ratio = (aroundT - view.t0) / (view.t1 - view.t0);
+    setView(clampView(aroundT - ratio * span, aroundT + (1 - ratio) * span));
+  };
+  const pan = (dt) => setView(clampView(view.t0 + dt, view.t1 + dt));
+  const fit = () => setView({ t0: 0, t1: end });
+
+  // Wheel: zoom with Ctrl/⌘ (and trackpad pinch) or when the viewer has focus; Shift pans.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const onWheel = (e) => {
+      const focused = document.activeElement === canvas;
+      if (!(e.ctrlKey || e.metaKey || focused || e.shiftKey)) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const t = timeAtX(e.clientX - rect.left);
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        pan(((e.shiftKey ? e.deltaY : e.deltaX) / plotW) * (view.t1 - view.t0));
+      } else {
+        zoom(Math.exp(e.deltaY * 0.002), t);
+      }
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  });
+
+  const onPointerDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, view, moved: false };
+  };
+  const onPointerMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    if (drag.current) {
+      const dx = e.clientX - drag.current.x;
+      if (Math.abs(dx) > 3) drag.current.moved = true;
+      const v = drag.current.view;
+      const dt = (-dx / plotW) * (v.t1 - v.t0);
+      setView(clampView(v.t0 + dt, v.t1 + dt));
+      return;
+    }
+    if (!cursor?.pinned && x >= LAYOUT.labelWidth) setCursor({ t: timeAtX(x), pinned: false });
+  };
+  const onPointerUp = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d && !d.moved) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      if (x >= LAYOUT.labelWidth) setCursor({ t: timeAtX(x), pinned: true });
+    }
+  };
+  const onKeyDown = (e) => {
+    const span = view.t1 - view.t0;
+    const keys = {
+      ArrowLeft: () => pan(-span * 0.1),
+      ArrowRight: () => pan(span * 0.1),
+      '+': () => zoom(0.8),
+      '=': () => zoom(0.8),
+      '-': () => zoom(1.25),
+      0: fit,
+      Home: () => setView(clampView(0, span)),
+      End: () => setView(clampView(end - span, end)),
+    };
+    if (keys[e.key]) {
+      e.preventDefault();
+      keys[e.key]();
+    }
+  };
+
+  const addNet = () => {
+    const n = findNet(netTable, query);
+    if (n < 0) return setAddError(`No net "${query}".`);
+    if (nets.includes(n)) return setAddError(`${netTable.names[n]} is already shown.`);
+    if (nets.length >= MAX_NETS) return setAddError(`At most ${MAX_NETS} nets.`);
+    setNets([...nets, n]);
+    setQuery('');
+    setAddError(null);
+  };
+
+  const exportSvg = () => {
+    if (!seg) return;
+    const rows = nets.map((n, i) => ({
+      label: netTable.names[n],
+      sublabel: netTable.kind[n] === 0 ? 'PI' : summary.poNets.includes(n) ? 'PO' : '',
+      start: seg.start.subarray(seg.offsets[i], seg.offsets[i + 1]),
+      end: seg.end.subarray(seg.offsets[i], seg.offsets[i + 1]),
+      value: seg.value.subarray(seg.offsets[i], seg.offsets[i + 1]),
+    }));
+    const svg = sceneToSvg(
+      buildScene({
+        rows,
+        t0: view.t0,
+        t1: view.t1,
+        width,
+        markers: seg.rowTimes,
+        palette: LIGHT_PALETTE,
+        title: `${summary.circuitName} / ${summary.stimulusName} (gate delay, transport)`,
+      }),
+    );
+    downloadFile(
+      svg,
+      downloadName({
+        circuit: summary.circuitName,
+        stimulus: summary.stimulusName,
+        mode: 'waveform',
+        ext: 'svg',
+        date: new Date(),
+      }),
+      'image/svg+xml',
+    );
+  };
+  const exportPng = () => {
+    canvasRef.current?.toBlob((blob) => {
+      if (blob) {
+        downloadFile(
+          blob,
+          downloadName({
+            circuit: summary.circuitName,
+            stimulus: summary.stimulusName,
+            mode: 'waveform',
+            ext: 'png',
+            date: new Date(),
+          }),
+          'image/png',
+        );
+      }
+    }, 'image/png');
+  };
+
+  const readout = cursor && seg && seg.offsets.length === nets.length + 1;
   return (
-    <Empty title="Waveform viewer">The interactive viewer is part of the next milestone.</Empty>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+          <Tooltip delay={400}>
+            <Button
+              size="sm"
+              variant="secondary"
+              isIconOnly
+              aria-label="Zoom in"
+              onPress={() => zoom(0.5)}
+            >
+              <IconZoomIn />
+            </Button>
+            <Tooltip.Content>Zoom in (+)</Tooltip.Content>
+          </Tooltip>
+          <Tooltip delay={400}>
+            <Button
+              size="sm"
+              variant="secondary"
+              isIconOnly
+              aria-label="Zoom out"
+              onPress={() => zoom(2)}
+            >
+              <IconZoomOut />
+            </Button>
+            <Tooltip.Content>Zoom out (−)</Tooltip.Content>
+          </Tooltip>
+          <Tooltip delay={400}>
+            <Button size="sm" variant="secondary" isIconOnly aria-label="Fit to view" onPress={fit}>
+              <IconFit />
+            </Button>
+            <Tooltip.Content>Fit (0)</Tooltip.Content>
+          </Tooltip>
+        </div>
+        <span className="text-xs text-muted tabular">
+          t = {view.t0.toFixed(1)} … {view.t1.toFixed(1)}
+        </span>
+        <form
+          className="flex items-start gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addNet();
+          }}
+        >
+          <TextField
+            value={query}
+            onChange={(v) => (setQuery(v), setAddError(null))}
+            isInvalid={!!addError}
+            className="w-36"
+          >
+            <Label className="sr-only">Net to add</Label>
+            <Input placeholder="Add a net, e.g. 8" className="h-8" />
+            <FieldError>{addError}</FieldError>
+          </TextField>
+          <Button type="submit" size="sm" variant="secondary" isDisabled={!query.trim()}>
+            Add
+          </Button>
+        </form>
+        <Button size="sm" variant="ghost" onPress={() => setNets(defaultNets)}>
+          PIs + POs
+        </Button>
+        {netTable.names.length <= MAX_NETS && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => setNets(netTable.names.map((_, i) => i))}
+          >
+            All nets
+          </Button>
+        )}
+        <Dropdown>
+          <Button size="sm" variant="secondary" className="ms-auto">
+            <IconDownload /> Image <IconChevronDown />
+          </Button>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label="Export image"
+              onAction={(k) => (k === 'svg' ? exportSvg() : exportPng())}
+            >
+              <Dropdown.Item id="svg" textValue="SVG">
+                <Label>SVG (current view)</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="png" textValue="PNG">
+                <Label>PNG (current view, current theme)</Label>
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      </div>
+
+      <div
+        ref={wrapRef}
+        className="max-h-[65vh] overflow-auto rounded-xl border border-separator bg-surface"
+      >
+        <canvas
+          ref={canvasRef}
+          tabIndex={0}
+          role="img"
+          aria-label={`Timing diagram of ${nets.length} nets from t=${view.t0.toFixed(0)} to t=${view.t1.toFixed(0)}. The time trace tab lists the same changes as text.`}
+          className="block cursor-crosshair touch-none outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerLeave={() => !cursor?.pinned && setCursor(null)}
+          onKeyDown={onKeyDown}
+          onDoubleClick={fit}
+        />
+      </div>
+      <p className="text-xs text-muted">
+        Drag to pan · Ctrl/⌘ + wheel or pinch to zoom (plain wheel once the diagram is focused) ·
+        Shift + wheel pans · click to pin the cursor · double-click fits.{' '}
+        <button
+          type="button"
+          className="underline"
+          onClick={() => useSim.setState({ tab: 'trace' })}
+        >
+          Show the time trace
+        </button>
+      </p>
+
+      {readout && (
+        <div className="rounded-xl border border-separator p-3" aria-live="polite">
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <span className="font-medium">Cursor t = {cursor.t.toFixed(2)}</span>
+            {cursor.pinned && (
+              <Chip size="sm" variant="soft">
+                pinned
+                <button
+                  type="button"
+                  aria-label="Unpin cursor"
+                  className="ms-1"
+                  onClick={() => setCursor(null)}
+                >
+                  <IconClose className="size-3" />
+                </button>
+              </Chip>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {nets.map((n, i) => {
+              const v = valueAt(seg, i, cursor.t);
+              return (
+                <span key={n} className="inline-flex items-center gap-1.5 text-sm">
+                  <span className="font-mono">{netTable.names[n]}</span>
+                  {v === 4 ? (
+                    <span className="text-xs text-muted">several</span>
+                  ) : v >= 0 ? (
+                    <ValueBadge value={v} />
+                  ) : (
+                    '–'
+                  )}
+                  <button
+                    type="button"
+                    className="text-muted hover:text-foreground"
+                    aria-label={`Remove ${netTable.names[n]} from the diagram`}
+                    onClick={() => setNets(nets.filter((x) => x !== n))}
+                  >
+                    <IconClose className="size-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

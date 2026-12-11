@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { strFromU8, unzipSync } from 'fflate';
+import { expect, openHash, test } from './fixtures.js';
+
+const T_BOTH = '#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1';
+
+async function exportItem(page, name) {
+  await page.getByRole('button', { name: /^Export/ }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name }).click();
+  return download;
+}
+
+test('report pack for t with two stimulus sets (AT-14)', async ({ page }) => {
+  await openHash(page, T_BOTH);
+  await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
+  const download = await exportItem(page, /Report pack/);
+  expect(download.suggestedFilename()).toMatch(/^t_report_\d{8}-\d{4}\.zip$/);
+  const files = unzipSync(readFileSync(await download.path()));
+  const names = Object.keys(files);
+  for (const base of ['t_pdf', 't_spaced']) {
+    for (const suffix of [
+      'tv.txt',
+      'tv.csv',
+      'tv.json',
+      'delay.txt',
+      'delay_trace.csv',
+      'delay.json',
+      'delay.vcd',
+      'waveform.svg',
+    ]) {
+      expect(names).toContain(`${base}/${base}_${suffix}`);
+    }
+  }
+  expect(names).toEqual(
+    expect.arrayContaining(['README.txt', 'inputs/t.isc', 'session.gatewave.json']),
+  );
+  expect(strFromU8(files['t_pdf/t_pdf_delay.txt'])).toContain('settled at t=5   changes=31');
+  expect(strFromU8(files['t_spaced/t_spaced_delay.txt'])).toContain('settled at t=14   changes=34');
+  expect(strFromU8(files['t_spaced/t_spaced_tv.txt'])).toContain(
+    'vector 2  (time 10)  input 01001',
+  );
+});
+
+test('exports are byte-identical when repeated (spec §12)', async ({ page }) => {
+  await openHash(page, T_BOTH);
+  await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
+  const a = readFileSync(await (await exportItem(page, /Value Change Dump/)).path());
+  const b = readFileSync(await (await exportItem(page, /Value Change Dump/)).path());
+  expect(a.equals(b)).toBe(true);
+  expect(a.toString().startsWith('$comment')).toBe(true);
+});
+
+test('session: save, then open it in a fresh page', async ({ page, context }) => {
+  await openHash(page, T_BOTH);
+  await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save session' }).click();
+  const file = await (await download).path();
+  const session = JSON.parse(readFileSync(file, 'utf8'));
+  expect(session).toMatchObject({
+    app: 'gatewave',
+    schema: 1,
+    circuit: { name: 't.isc' },
+    waveform: { name: 't_pdf.vec' },
+  });
+
+  const fresh = await context.newPage();
+  await fresh.route(/(api\.github\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)/, (r) =>
+    r.abort(),
+  );
+  await openHash(fresh, '#/simulate');
+  await fresh.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+  const chooser = fresh.waitForEvent('filechooser');
+  await fresh.getByRole('button', { name: 'Open…' }).click();
+  await (await chooser).setFiles(file);
+  await expect(fresh.getByTestId('slot-circuit')).toContainText('t.isc');
+  await expect(fresh.getByTestId('slot-waveform')).toContainText('t_pdf.vec');
+  await expect(fresh.getByTestId('slot-patterns')).toContainText('t_spaced.vec');
+});
+
+test('the last session is offered for restore after a reload', async ({ page }) => {
+  await openHash(page, T_BOTH);
+  await expect(page.getByText('Settled at t=5 after 31 changes.')).toBeVisible();
+  await page.waitForTimeout(1200); // debounced save
+  await openHash(page, '#/');
+  await page.reload();
+  await openHash(page, '#/simulate');
+  await expect(page.getByText('Restore your last session?')).toBeVisible();
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByTestId('slot-circuit')).toContainText('t.isc');
+  await expect(page.getByTestId('slot-patterns')).toContainText('t_spaced.vec');
+});
+
+test('waveform viewer draws and exports an SVG', async ({ page }) => {
+  await openHash(page, '#/simulate?sample=t&stimulus=pdf-spaced&mode=both&run=1&tab=waves');
+  const canvas = page.getByRole('img', { name: /Timing diagram of 7 nets/ });
+  await expect(canvas).toBeVisible();
+  await canvas.click({ position: { x: 600, y: 60 } });
+  await expect(page.getByText(/Cursor t = /)).toBeVisible();
+  await page.getByRole('button', { name: /^Image/ }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: /SVG/ }).click();
+  const svg = readFileSync(await (await download).path(), 'utf8');
+  expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
+  expect(svg).toContain('t / t_spaced.vec');
+});

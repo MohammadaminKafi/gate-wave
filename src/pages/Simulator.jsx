@@ -8,6 +8,7 @@ import RunToolbar from '../components/simulator/RunToolbar.jsx';
 import SettingsDrawer from '../components/simulator/SettingsDrawer.jsx';
 import ResultsPanel from '../components/results/ResultsPanel.jsx';
 import ShortcutSheet from '../components/common/ShortcutSheet.jsx';
+import SessionMenu from '../components/simulator/SessionMenu.jsx';
 import { IconKeyboard } from '../components/common/icons.jsx';
 import { useShortcuts } from '../hooks/useShortcuts.js';
 import { useDeepLink } from '../hooks/useDeepLink.js';
@@ -50,14 +51,12 @@ export default function Simulator() {
         <p className="text-sm text-muted">
           True-value and gate-delay simulation of a .isc circuit.
         </p>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="ms-auto"
-          onPress={() => setShortcutsOpen(true)}
-        >
-          <IconKeyboard /> Shortcuts
-        </Button>
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <SessionMenu />
+          <Button size="sm" variant="ghost" onPress={() => setShortcutsOpen(true)}>
+            <IconKeyboard /> Shortcuts
+          </Button>
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
