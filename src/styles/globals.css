@@ -71,6 +71,129 @@ body {
   }
 }
 
+/* Schematic: gates in the theme's ink and paper; a wire takes the colour of the value it
+   carries (1 also thicker, U dashed, Z dotted), so the value never depends on colour alone. */
+.gw-sch {
+  --gw-sch-ink: var(--foreground);
+  --gw-sch-paper: var(--surface);
+  --gw-sch-wire: var(--muted);
+  --gw-sch-changed: oklch(0.68 0.19 30);
+  font-family: var(--font-mono);
+  user-select: none;
+}
+.gw-sch-net {
+  color: var(--gw-sch-wire);
+}
+.gw-sch [data-v='0'] {
+  --gw-sch-v: var(--gw-v0);
+}
+.gw-sch [data-v='1'] {
+  --gw-sch-v: var(--gw-v1);
+}
+.gw-sch [data-v='2'] {
+  --gw-sch-v: var(--gw-vu);
+}
+.gw-sch [data-v='3'] {
+  --gw-sch-v: var(--gw-vz);
+}
+.gw-sch-net[data-v] {
+  color: var(--gw-sch-v);
+}
+.gw-sch-wire {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.gw-sch-net[data-v='1'] .gw-sch-wire {
+  stroke-width: 2.5;
+}
+.gw-sch-net[data-v='2'] .gw-sch-wire {
+  stroke-dasharray: 5 3;
+}
+.gw-sch-net[data-v='3'] .gw-sch-wire {
+  stroke-dasharray: 1.5 3;
+}
+.gw-sch-dot {
+  fill: currentColor;
+}
+.gw-sch-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.gw-sch-halo {
+  fill: none;
+  stroke: var(--gw-sch-changed);
+  stroke-opacity: 0.45;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gw-sch-selected {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.35;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gw-sch-body {
+  fill: var(--gw-sch-paper);
+  stroke: var(--gw-sch-ink);
+  stroke-width: 1.5;
+}
+.gw-sch-back {
+  fill: none;
+  stroke: var(--gw-sch-ink);
+  stroke-width: 1.5;
+}
+.gw-sch-gate {
+  cursor: pointer;
+}
+.gw-sch-gate[data-selected] .gw-sch-body {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  fill: color-mix(in oklab, var(--accent) 14%, var(--gw-sch-paper));
+}
+.gw-sch-term {
+  fill: var(--gw-sch-paper);
+  stroke: var(--gw-sch-ink);
+  stroke-width: 1.2;
+}
+.gw-sch-term[data-cut] {
+  stroke-dasharray: 3 2;
+}
+[data-selected] > .gw-sch-term {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.gw-sch-name,
+.gw-sch-label {
+  fill: var(--gw-sch-ink);
+  font-size: 11px;
+}
+.gw-sch-name {
+  text-anchor: middle;
+}
+.gw-sch-val {
+  fill: var(--gw-sch-v, var(--gw-sch-ink));
+  font-size: 9px;
+  font-weight: 600;
+}
+.gw-sch-termval {
+  fill: var(--gw-sch-v, var(--gw-sch-ink));
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.gw-sch[data-far] .gw-sch-val,
+.gw-sch[data-far] .gw-sch-name {
+  display: none;
+}
+
 /* Landing hero: a cursor sweeping across the timing diagram. */
 @keyframes gw-sweep {
   from {

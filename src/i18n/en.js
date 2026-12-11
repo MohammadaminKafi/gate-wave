@@ -34,6 +34,7 @@ export const workerText = {
   noDelay: 'This run has no gate-delay results.',
   noTrueValue: 'This run has no true-value results.',
   unknownView: (view) => `Unknown view "${view}".`,
+  noSuchNet: (net) => `There is no net ${net}.`,
 };
 
 export const t = {
@@ -260,6 +261,7 @@ export const t = {
 
   overview: {
     title: (name) => `Circuit ${name}`,
+    schematic: 'Schematic',
     iscas: 'ISCAS-85 format',
     course: 'Course format',
     inputs: 'Inputs',
@@ -388,6 +390,7 @@ export const t = {
       nets: 'Net values',
       trace: 'Time trace',
       waves: 'Waveforms',
+      schematic: 'Schematic',
       diagnostics: 'Diagnostics & log',
     },
     goneTitle: 'These results are no longer in memory',
@@ -516,6 +519,137 @@ export const t = {
     remove: (n) => `Remove ${n} from the diagram`,
     title: (circuit, stimulus) => `${circuit} / ${stimulus} (gate delay, transport)`,
     sublabels: { PI: 'PI', PO: 'PO', branch: 'br' },
+    showInSchematic: 'Show the circuit at this time',
+  },
+
+  schematic: {
+    // toolbar
+    source: 'Values from',
+    sourceDelay: 'Gate delay (time)',
+    sourceTv: 'True value (vector)',
+    viewAs: 'View',
+    viewDiagram: 'Diagram',
+    viewGates: 'Gates table',
+    show: 'Show',
+    whole: 'Whole circuit',
+    wholeTooLarge: 'Whole circuit (too large)',
+    coneOf: (net) => `Fan-in cone of ${net}`,
+    coneNetLabel: 'Net whose fan-in cone to show',
+    coneNetPlaceholder: 'Cone of net…',
+    coneGo: 'Show',
+    noNet: (q) => `No net "${q}".`,
+    exportSvg: 'SVG',
+    exportTitle: (circuit, focus) =>
+      focus ? `${circuit}: fan-in cone of ${focus}` : `${circuit}: schematic`,
+    captionTime: (time) => `values at t = ${time} (gate delay)`,
+    captionVector: (k, vector) => `values for vector ${k}, inputs ${vector} (true value)`,
+    // time and vector controls
+    timeControls: 'Time',
+    timeLabel: 'Time',
+    toStart: 'Go to time 0',
+    toStartTip: 'Time 0',
+    prevChange: 'Previous change',
+    prevChangeTip: 'Previous time with a change',
+    nextChange: 'Next change',
+    nextChangeTip: 'Next time with a change',
+    toEnd: 'Go to the end',
+    toEndTip: 'End of the run',
+    play: 'Play',
+    pause: 'Pause',
+    playTip: 'Step through the changes',
+    playVectorsTip: 'Step through the vectors',
+    pauseTip: 'Pause',
+    ofEnd: (end) => `of ${end}`,
+    atTime: (time, count) =>
+      count === 0
+        ? `t = ${time}: no change at this time.`
+        : `t = ${time}: ${count} ${count === 1 ? 'net changes' : 'nets change'} (highlighted).`,
+    vectorInEffect: (k, n, time) => `Vector ${k} of ${n}, applied at t = ${time}:`,
+    beforeFirstVector: 'Before the first vector.',
+    vectorControls: 'Vector',
+    vectorLabel: 'Vector number',
+    prevVector: 'Previous vector',
+    prevVectorTip: 'Previous vector',
+    nextVector: 'Next vector',
+    nextVectorTip: 'Next vector',
+    ofVectors: (n) => `of ${n}`,
+    inputsAre: 'Inputs',
+    vectorTime: (time) => `(t = ${time})`,
+    capped: (time) =>
+      `The run stopped at t = ${time} (a limit was reached); later values are not known.`,
+    // diagram
+    diagramAria: (circuit, gates, focus) =>
+      `Schematic of ${circuit}${focus ? `, fan-in cone of ${focus}` : ''}: ${gates} gates. The gates table lists every gate with its input and output values.`,
+    zoomAria: 'Zoom',
+    zoomIn: 'Zoom in',
+    zoomInTip: 'Zoom in (+)',
+    zoomOut: 'Zoom out',
+    zoomOutTip: 'Zoom out (−)',
+    fit: 'Fit to view',
+    fitTip: 'Fit (0)',
+    zoomPercent: (n) => `${n}%`,
+    wireTitle: (net, value, changed) =>
+      `Net ${net}${value ? ` = ${value}` : ''}${changed ? ' (changed at this time)' : ''}`,
+    gateTitle: (name, type, pins, out) =>
+      `Gate ${name} (${type})` +
+      (out
+        ? `: ${pins.map(([n, v]) => `${n} = ${v}`).join(', ')} → ${out}`
+        : `, inputs ${pins.map(([n]) => n).join(', ')}`),
+    inputTitle: (net, value, cut) =>
+      `${cut ? 'Net' : 'Primary input'} ${net}${value ? ` = ${value}` : ''}${cut ? ' (drawn as an input: its gates are outside this view)' : ''}`,
+    outputTitle: (net, value, po) =>
+      `${po ? 'Primary output' : 'Net'} ${net}${value ? ` = ${value}` : ''}`,
+    legend: ['0', '1 (thicker)', 'U (dashed)', 'Z (dotted)'],
+    legendChanged: 'changed at this time',
+    legendJunction: 'connection',
+    legendCut:
+      'Dashed terminal: a net cut off in a cone view, or a net shown as an output that is not a PO.',
+    layoutFailed: 'The schematic could not be drawn',
+    tooLargeTitle: (n) => `${n} gates are too many to draw at once`,
+    tooLargeBody: (max) =>
+      `The diagram shows up to ${max} gates. Pick an output under Show to draw its fan-in cone, or use the gates table, which lists every gate.`,
+    tooLargeBodyStructure: (max) =>
+      `The diagram shows up to ${max} gates. Pick an output under Show to draw its fan-in cone.`,
+    truncated: (shown, total) =>
+      `This cone has ${total} gates; the ${shown} nearest the output are drawn. Nets entering from the gates left out are drawn as dashed inputs.`,
+    // details
+    detailsRegion: 'Selected gate or net',
+    selectHint:
+      'Click a gate, wire or terminal in the diagram (or a gate in the table) to see its inputs, output and connections.',
+    gateHeading: (name, type, level) => `Gate ${name} · ${type} · level ${level}`,
+    netHeading: (name) => `Net ${name}`,
+    isOutput: 'primary output',
+    isInput: 'primary input',
+    colPin: 'Pin',
+    colNet: 'Net',
+    colValue: 'Value',
+    inputPin: (k) => `Input ${k}`,
+    outputPin: 'Output',
+    pinNumber: (k) => `(input ${k})`,
+    readBy: 'Feeds:',
+    onlyOutput: 'only the primary output',
+    nothing: 'nothing',
+    drivenBy: 'Driven by:',
+    primaryInput: 'a primary input',
+    branches: 'Branches:',
+    showCone: 'Show its fan-in cone',
+    // gates table
+    searchGates: 'Find a gate',
+    searchPlaceholder: 'Name or address',
+    changedOnly: 'Only outputs that change at this time',
+    gatesShown: (n, total) => (n === total ? `${total} gates` : `${n} of ${total} gates`),
+    gatesAria: 'Gates with their input and output values',
+    colGate: 'Gate',
+    colType: 'Type',
+    colLevel: 'Level',
+    colInputs: 'Inputs',
+    colOutput: 'Output',
+    poTag: 'PO',
+    noGates: 'No gate matches.',
+    // dialog from the circuit card
+    modalTitle: (name) => `Schematic of ${name}`,
+    modalHint:
+      'The circuit’s structure. Run a simulation and open the Schematic tab to see the values at any time.',
   },
 
   diagnosticsPanel: {
@@ -702,6 +836,10 @@ export const t = {
       `Times ${a} and ${b}: ${changes} changes, settled at t = ${settle}`,
     codeHead: ['Code', 'Severity', 'Meaning'],
     traceHead: ['Time', 'Changes (net: old → new)'],
+    schematicAria:
+      'Schematic of circuit t: inputs 1 to 5 on the left, gates 6 to 13 in columns by level, outputs 11 and 13 on the right, each wire labelled with its value.',
+    schematicCaption:
+      'Circuit t after the PDF example settles (inputs 01001 for 3 1 5 2 4): both outputs are 0. Junction dots mark the fanout stems 2, 3 and 8.',
     keysHead: ['Keys', 'Action'],
     /**
      * Sections: `title` and `blocks`. A block is a paragraph string, or { h }, { list }, { ol },
@@ -718,7 +856,7 @@ export const t = {
               'Open the [Simulator](#/simulate) and load a circuit: drop a `.isc` file, paste it, give a URL, or pick a course sample.',
               'Load or generate an input waveform (or test patterns). The PDF example for circuit t is one click away.',
               'Choose **True value**, **Gate delay** or **Both** and press Run ([[{mod}+Enter]]).',
-              'Explore the Summary, Net values, Time trace and Waveforms tabs, then export what you need.',
+              'Explore the Summary, Net values, Time trace, Waveforms and Schematic tabs, then export what you need.',
             ],
           },
           'Shortcut: [run circuit t with both course stimuli](#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1). Everything runs in your browser; files never leave it.',
@@ -832,6 +970,23 @@ export const t = {
         ],
       },
       {
+        id: 'schematic',
+        title: 'Schematic view',
+        blocks: [
+          'The **Schematic** results tab draws the circuit as gates and wires: primary inputs on the left, each gate in the column of its level, primary outputs on the right. Every wire takes the colour of the value it carries (1 is also thicker, U dashed, Z dotted), and every gate input and output is labelled with its value.',
+          { widget: 'schematic-t' },
+          {
+            list: [
+              '**Gate delay**: choose a time with the slider or the time field, step to the previous or next time at which something changes, or press Play. Nets that change at the shown time are highlighted.',
+              '**True value**: step through the vectors.',
+              'Click a gate, wire or terminal to see its inputs, output and connections. The **Gates table** lists the same values for every gate and works for circuits of any size.',
+              'Drag to pan; Ctrl/⌘ + wheel, pinch or [[+]] [[−]] zoom; [[0]] fits. Circuits with more than 400 gates are drawn one fan-in cone at a time (choose an output under **Show**). **SVG** saves the drawing with its values.',
+            ],
+          },
+          'Before any run, the **Schematic** button on the circuit card shows the structure alone. In the Waveforms tab, pin the cursor and choose **Show the circuit at this time** to open the schematic at that time.',
+        ],
+      },
+      {
         id: 'import-export',
         title: 'Import and export formats',
         blocks: [
@@ -890,6 +1045,7 @@ export const t = {
                 ['[[{mod}+O]]', 'Open a circuit file'],
                 ['[[?]]', 'Show the shortcuts'],
                 ['[[+ − 0 ← →]]', 'Zoom, fit and pan the focused waveform'],
+                ['[[+ − 0 ← → ↑ ↓]]', 'Zoom, fit and pan the focused schematic'],
               ],
             },
           },

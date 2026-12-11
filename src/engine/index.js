@@ -53,3 +53,18 @@ export { buildReportPack } from './formatters/reportPack.js';
 export { buildScene, DARK_PALETTE, LAYOUT, LIGHT_PALETTE, tickStep } from './waveform/scene.js';
 export { sceneToSvg } from './waveform/svg.js';
 export { defaultWaveNets, waveformSvg, waveRows } from './waveform/export.js';
+export {
+  countInversions,
+  layoutSchematic,
+  SCHEMATIC_LIMITS,
+  SPACING as SCHEMATIC_SPACING,
+} from './schematic/layout.js';
+export {
+  gateShape,
+  gateSize,
+  isInverting,
+  leadEnd,
+  pinOffset,
+  SYMBOL,
+} from './schematic/symbols.js';
+export { schematicToSvg, terminalPath, wirePath, WIRE_STYLE } from './schematic/svg.js';

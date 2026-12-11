@@ -15,9 +15,13 @@ import ExportMenu from './ExportMenu.jsx';
 import { t } from '../../i18n/en.js';
 
 const WaveformViewer = lazy(() => import('./WaveformViewer.jsx'));
+const SchematicTab = lazy(() => import('../schematic/SchematicTab.jsx'));
 
 const R = t.results;
-const TABS = ['summary', 'nets', 'trace', 'waves', 'diagnostics'].map((id) => [id, R.tabs[id]]);
+const TABS = ['summary', 'nets', 'trace', 'waves', 'schematic', 'diagnostics'].map((id) => [
+  id,
+  R.tabs[id],
+]);
 
 function Banners({ result, stale }) {
   const o = result.summary.options;
@@ -43,7 +47,7 @@ function Banners({ result, stale }) {
             <Alert.Description>{R.staleBody}</Alert.Description>
           </Alert.Content>
           <Button size="sm" variant="secondary" onPress={() => runSimulation()}>
-            Re-run
+            {R.rerun}
           </Button>
         </Alert>
       )}
@@ -164,6 +168,11 @@ export default function ResultsPanel() {
                 }
               />
             )}
+          </Tabs.Panel>
+          <Tabs.Panel id="schematic" className="pt-4">
+            <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+              <SchematicTab key={result.runKey} result={result} netTable={netTable} />
+            </Suspense>
           </Tabs.Panel>
           <Tabs.Panel id="diagnostics" className="pt-4">
             <DiagnosticsPanel />

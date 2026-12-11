@@ -2,8 +2,9 @@
 
 A browser-based structural simulator for MCNC combinational circuits (`.isc`). It runs
 **true-value** and **gate-delay (event-driven, transport delay)** simulation entirely in the
-browser, in Web Workers, and shows the results as tables, a time trace and interactive
-waveforms. A Node command-line tool runs the same engine.
+browser, in Web Workers, and shows the results as tables, a time trace, interactive
+waveforms and a schematic of the circuit with the value on every gate input and output. A Node
+command-line tool runs the same engine.
 
 - Repository: [github.com/MohammadaminKafi/gate-wave](https://github.com/MohammadaminKafi/gate-wave)
 - Live site: <https://mohammadaminkafi.github.io/gate-wave/>
@@ -116,13 +117,20 @@ first command.
 1. **Simulator** — load a circuit (drop, browse, paste, URL, or a course sample), load or generate
    an input waveform or test patterns, choose True value / Gate delay / Both, and press Run
    (`Ctrl/⌘+Enter`; `Esc` cancels). Results: Summary, Net values, Time trace, Waveforms,
-   Diagnostics & log; everything can be exported (TXT, CSV, JSON, VCD, SVG/PNG, session, report pack).
+   Schematic, Diagnostics & log; everything can be exported (TXT, CSV, JSON, VCD, SVG/PNG,
+   session, report pack).
+   The **Schematic** tab draws the gates and the wires between them, colours each wire by its
+   value and labels every gate input and output, at any time of a gate-delay run (step between
+   changes or play them) or for any vector of a true-value run. A gates table lists the same
+   values for circuits of any size; above 400 gates the drawing shows one output's fan-in cone.
+   The circuit card's **Schematic** button shows the structure before any run.
 2. **Samples** — the 7 course circuits, fetched live from the course GitHub repository (with a
    cache and a bundled snapshot when GitHub is unreachable), plus extra test circuits and a
    "run all samples" check.
 3. **Help** — the file formats, logic tables, both algorithms with a worked example on t, and FAQ.
 
-Deep link example: `#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1`.
+Deep link examples: `#/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1`, and
+`#/simulate?sample=t&stimulus=pdf&mode=both&run=1&tab=schematic&time=3` for the schematic at t = 3.
 
 ## Tests
 
@@ -155,10 +163,10 @@ Source maps stay off in public builds.
 
 ```text
 src/engine/        pure ES modules (no DOM): parsers, circuit model, logic, simulators,
-                   priority queue, trace queries, formatters, waveform scene
+                   priority queue, trace queries, formatters, waveform scene, schematic layout
 src/workers/       sim.worker.js (thin), simHost.js (request handlers), simClient.js (promise API)
 src/pages/         Landing, Simulator, Samples, Help, NotFound
-src/components/    layout, inputs, simulator, results, samples, common
+src/components/    layout, inputs, simulator, results, schematic, samples, common
 src/state/         Zustand stores (simulator, settings) and actions
 src/services/      samples (GitHub → cache → snapshot), storage (IndexedDB), files
 src/help/          Help page widgets (the text itself is in src/i18n/en.js)

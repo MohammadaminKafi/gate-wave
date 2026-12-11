@@ -14,7 +14,9 @@ import {
   getExportFormat,
   getTrueValueRow,
   groupByTime,
+  layoutSchematic,
   locateTime,
+  lowerBound,
   parseIsc,
   parseStimulus,
   resolveRunConfig,
@@ -24,6 +26,7 @@ import {
   simulateTrueValue,
   TYPE_NAMES,
   UNSETTLED,
+  valueAt,
 } from '../engine/index.js';
 import { ERR, PROTOCOL_VERSION, SimError } from './protocol.js';
 import { workerText as W } from '../i18n/en.js';
@@ -57,8 +60,14 @@ function netTable(c) {
     stemOf: c.stemOf.slice(),
     types: Array.from(c.type, (t) => TYPE_NAMES[t]),
     level: c.level.slice(),
+    /** Input pins of each gate: nets faninNet[faninStart[g]] … faninNet[faninStart[g + 1] - 1]. */
+    faninStart: c.faninStart.slice(),
+    faninNet: c.faninNet.slice(),
   };
 }
+
+/** Largest number of changes listed with the values of one time step. */
+const MAX_LISTED_CHANGES = 2000;
 
 /** @param {import('../engine/stimulusParser.js').Stimulus} s @param {import('../engine/circuit.js').Circuit} c */
 function stimulusSummary(s, c) {
@@ -416,6 +425,109 @@ export function createSimHost() {
       const run = getRun(runKey);
       needDelay(run);
       return { index: locateTime(run.gd, traceRows(run, filter), time) };
+    },
+
+    /**
+     * Schematic layout: of a run's circuit with the run's outputs, or of a loaded circuit with
+     * the given PO overrides. `focus` ≥ 0 draws the fan-in cone of that net only.
+     */
+    getSchematic({ runKey = null, circuitKey = null, focus = -1, maxGates, poOverrides = [] }) {
+      let circuit;
+      let poNets;
+      let holder;
+      if (runKey) {
+        holder = getRun(runKey);
+        circuit = holder.circuit;
+        poNets = (holder.gd ?? holder.tv).config.poNets;
+      } else {
+        holder = getCircuit(circuitKey);
+        circuit = holder.circuit;
+        poNets = runEngine(() => resolveRunConfig(circuit, { poOverrides })).poNets;
+      }
+      const f = Number.isInteger(focus) && focus >= 0 ? focus : -1;
+      if (f >= circuit.netCount) throw new SimError(ERR.BAD_REQUEST, W.noSuchNet(focus));
+      const cacheKey = `${f}|${maxGates ?? ''}|${Array.from(poNets).join(',')}`;
+      holder.schematics ??= new Map();
+      let layout = holder.schematics.get(cacheKey);
+      if (!layout) {
+        layout = runEngine(() => layoutSchematic(circuit, { focus: f, maxGates, poNets }));
+        if (holder.schematics.size >= 8) holder.schematics.clear();
+        holder.schematics.set(cacheKey, layout);
+      }
+      return layout;
+    },
+
+    /**
+     * The value of every net at one moment: gate delay just after time `time`, or the true value
+     * of vector `row`. For gate delay it also lists what changed at that time, the neighbouring
+     * change times and the input vector in effect.
+     */
+    netValues({ runKey, source = 'delay', time = 0, row = 0 }) {
+      const run = getRun(runKey);
+      const c = run.circuit;
+      const s = run.stimulus;
+      const N = c.netCount;
+      if (source === 'tv') {
+        const tv = needTv(run);
+        const r = Math.max(0, Math.min(Math.trunc(Number(row) || 0), s.rowCount - 1));
+        const values = getTrueValueRow(tv, r, new Uint8Array(N)).slice();
+        return {
+          source,
+          row: r,
+          rows: s.rowCount,
+          time: s.times ? s.times[r] : null,
+          vector: rowVectorString(s, r),
+          values,
+        };
+      }
+      const gd = needDelay(run);
+      const idx = netIndex(run);
+      const end = endTime(gd);
+      const at = Math.max(0, Math.min(Math.floor(Number(time) || 0), end));
+      const values = new Uint8Array(N);
+      for (let n = 0; n < N; n++) values[n] = valueAt(gd, idx, n, at);
+
+      const groups = (run.allGroups ??= groupByTime(gd, null));
+      const G = groups.time.length;
+      const k = lowerBound(groups.time, 0, G, at);
+      const here = k < G && groups.time[k] === at ? k : -1;
+      /** Roots (stems, PIs, gate outputs) that changed at this time, with their old values. */
+      const changed = [];
+      const changedOld = [];
+      const seen = new Set();
+      if (here >= 0) {
+        for (let i = groups.start[here]; i < groups.start[here] + groups.count[here]; i++) {
+          const root = c.stemOf[gd.trace.net[i]];
+          if (seen.has(root)) continue;
+          seen.add(root);
+          if (changed.length < MAX_LISTED_CHANGES) {
+            changed.push(root);
+            changedOld.push(gd.trace.old[i]);
+          }
+        }
+      }
+      const order = changed.map((_, i) => i).sort((a, b) => changed[a] - changed[b]);
+      const R = gd.rowTimes.length;
+      const inEffect = R ? lowerBound(gd.rowTimes, 0, R, at + 1) - 1 : -1;
+      return {
+        source: 'delay',
+        time: at,
+        end,
+        values,
+        changed: Int32Array.from(order, (i) => changed[i]),
+        changedOld: Uint8Array.from(order, (i) => changedOld[i]),
+        changedCount: seen.size,
+        prev: (here >= 0 ? here : k) > 0 ? groups.time[(here >= 0 ? here : k) - 1] : null,
+        next: (here >= 0 ? here + 1 : k) < G ? groups.time[here >= 0 ? here + 1 : k] : null,
+        first: G ? groups.time[0] : null,
+        last: G ? groups.time[G - 1] : null,
+        row: inEffect,
+        rows: s.rowCount,
+        rowTime: inEffect >= 0 ? gd.rowTimes[inEffect] : null,
+        vector: inEffect >= 0 ? rowVectorString(s, inEffect) : null,
+        status: gd.status,
+        stoppedAt: gd.stoppedAt ?? null,
+      };
     },
 
     getWaveform({ runKey, nets, t0, t1, pixels }) {

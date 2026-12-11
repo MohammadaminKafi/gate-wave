@@ -62,6 +62,29 @@ export const IconPlay = (p) => (
     <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
   </Svg>
 );
+export const IconPause = (p) => (
+  <Svg {...p}>
+    <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+    <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+  </Svg>
+);
+export const IconSkipBack = (p) => (
+  <Svg {...p}>
+    <path d="M6 5v14" />
+    <path d="M19 5.5v13L9 12z" fill="currentColor" />
+  </Svg>
+);
+export const IconSkipForward = (p) => (
+  <Svg {...p}>
+    <path d="M18 5v14" />
+    <path d="M5 5.5v13L15 12z" fill="currentColor" />
+  </Svg>
+);
+export const IconSchematic = (p) => (
+  <Svg {...p}>
+    <path d="M2 8h5M2 16h5M7 5h4a7 7 0 0 1 0 14H7zM18 12h4" />
+  </Svg>
+);
 export const IconStop = (p) => (
   <Svg {...p}>
     <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />

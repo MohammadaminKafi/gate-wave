@@ -44,6 +44,8 @@ export const useSim = create(() => ({
   /** { runKey, summary, generation, inputsKey, optionsKey, available, finishedAt } */
   result: null,
   tab: 'summary',
+  /** "Show in schematic" request: { runKey, source, time?, row?, nonce } or null */
+  inspect: null,
   /** Source editor modal: { slot, line } or null */
   editor: null,
   log: [],

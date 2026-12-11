@@ -22,6 +22,12 @@ The same engine (plain JavaScript modules) runs in three places: in a Web Worker
 interface, in a Node command-line tool, and in the automated tests. The engine has no user
 interface code, so the results of all three are identical.
 
+The web interface also draws the circuit as a schematic: primary inputs on the left, each gate
+in the column of its logic level, primary outputs on the right, and wires routed horizontally
+and vertically between them. Every wire takes the colour of its value, and every gate input and
+output is labelled with its value at a chosen time of the gate-delay run (or for a chosen vector
+of the true-value run), so the propagation of a change can be followed gate by gate.
+
 ## 2. Reading the `.isc` file
 
 **Line format.** A node line is `<address> <name> <type> <counts…> [>sa0 >sa1]`. A gate's
@@ -236,19 +242,23 @@ The waveforms of both runs are in `outputs/t/t_pdf/t_pdf_waveform.svg` and
 
 ## 7. Verification and performance
 
-- **182 automated unit tests** (Vitest), including:
+- **232 automated unit tests** (Vitest), including:
   - exhaustive truth tables for all 8 gate types with 1–4 inputs and all four values;
   - every parser diagnostic, and the statistics and warnings of all 7 course files;
   - the ISCAS-85 `c17` circuit against its Boolean equations;
   - the golden results above, row for row;
-  - the priority queue against a sorted reference over one million random operations.
+  - the priority queue against a sorted reference over one million random operations;
+  - the schematic layout's geometry (every pin wired, no overlapping gates or wires) on all
+    sample circuits and on random ones.
 - **Property-based tests** on random acyclic circuits and stimuli check four things:
   - the final gate-delay state equals the true value of the last vector;
   - the trace is identical with and without the useless-event check;
   - shuffling simultaneous events changes nothing;
   - every gate-output change is caused by a change on one of its inputs one gate delay earlier.
-- **28 end-to-end browser tests** (Playwright) cover:
+- **35 end-to-end browser tests** (Playwright) cover:
   - the complete flow, exports, sessions and the report pack;
+  - the schematic view: stepping through time, gate details, the gates table and the fan-in
+    cone;
   - cancelling a run, and the offline sample snapshot;
   - the single-file build;
   - automated accessibility checks of every page in light and dark themes.

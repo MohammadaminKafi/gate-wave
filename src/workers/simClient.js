@@ -243,6 +243,14 @@ export class SimSession {
     });
   }
 
+  /** Schematic layout of a loaded circuit, without running it (see simHost getSchematic). */
+  schematic(circuit, opts) {
+    return retryOnStartupFailure(async () => {
+      await this.ensureCircuit(circuit);
+      return this.#activeClient().request('getSchematic', { circuitKey: circuit.key, ...opts });
+    });
+  }
+
   /** Requests against the active worker's results (rows, waveforms, exports). */
   request(type, payload, opts) {
     return retryOnStartupFailure(() => this.#activeClient().request(type, payload, opts));

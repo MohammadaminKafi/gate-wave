@@ -9,7 +9,7 @@ import { SAMPLE_SOURCE } from '../config/samples.js';
 import { t } from '../i18n/en.js';
 
 const MODES = ['tv', 'delay', 'both'];
-const TABS = ['summary', 'nets', 'trace', 'waves', 'diagnostics'];
+const TABS = ['summary', 'nets', 'trace', 'waves', 'schematic', 'diagnostics'];
 const PRESETS = ['pdf', 'pdf-spaced', 'random', 'exhaustive', 'walking-one', 'all-0', 'all-1'];
 
 /** "random:32:seed" → generator options. @param {string} spec */
@@ -68,13 +68,28 @@ async function apply(params) {
   else if (stimulus) patch.stimulusSource = 'waveform';
   if (TABS.includes(tab)) patch.tab = tab;
   useSim.setState(patch);
-  if (params.get('run') === '1') await runSimulation();
+  if (params.get('run') === '1') {
+    await runSimulation();
+    // Schematic at a time (gate delay) or vector (true value, counted from 1).
+    const r = useSim.getState().result;
+    const time = params.get('time');
+    const vector = params.get('vector');
+    if (r && time != null && /^\d+$/.test(time))
+      useSim.setState({
+        inspect: { runKey: r.runKey, source: 'delay', time: Number(time), nonce: Date.now() },
+      });
+    else if (r && vector != null && /^[1-9]\d*$/.test(vector))
+      useSim.setState({
+        inspect: { runKey: r.runKey, source: 'tv', row: Number(vector) - 1, nonce: Date.now() },
+      });
+  }
 }
 
 /**
  * Deep links (spec §8.1), applied once per distinct query string:
  * #/simulate?sample=t&stimulus=pdf&patterns=pdf-spaced&mode=both&run=1&tab=trace
- * sample: course file name or extra:<id>; stimulus/patterns: preset[:count[:seed]].
+ * sample: course file name or extra:<id>; stimulus/patterns: preset[:count[:seed]];
+ * time (gate delay) or vector (true value, from 1): what the schematic tab shows after the run.
  */
 export function useDeepLink() {
   const [params] = useSearchParams();

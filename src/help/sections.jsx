@@ -6,7 +6,9 @@ import { DIAGNOSTIC_CODES } from '../engine/diagnostics.js';
 import { parseIsc } from '../engine/iscParser.js';
 import { parseStimulus } from '../engine/stimulusParser.js';
 import { simulateGateDelay } from '../engine/eventSim.js';
+import { layoutSchematic } from '../engine/schematic/layout.js';
 import { ValueBadge } from '../components/common/ValueBadge.jsx';
+import { SchematicDrawing } from '../components/schematic/SchematicDiagram.jsx';
 import { RichText } from '../components/common/RichText.jsx';
 import { modKey } from '../hooks/useShortcuts.js';
 import { APP, COURSE, LINKS, authorLine } from '../config/course.js';
@@ -146,6 +148,38 @@ function TraceByTime({ times }) {
   );
 }
 
+/** Circuit t drawn by the schematic layout, with the values after the PDF example settles. */
+function SchematicExample() {
+  const { circuit } = parseIsc(T_ISC, { fileName: 't.isc' });
+  const { stimulus } = parseStimulus('Input: 3 1 5 2 4 time\n10110 0\n01001 1', circuit);
+  const values = simulateGateDelay(circuit, stimulus).finalValues;
+  const layout = layoutSchematic(circuit);
+  return (
+    <figure className="flex flex-col gap-2">
+      <div className="overflow-x-auto rounded-xl border border-separator bg-surface p-2">
+        <svg
+          className="gw-sch block h-auto max-w-full"
+          width={layout.width}
+          height={layout.height}
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          role="img"
+          aria-label={H.schematicAria}
+        >
+          <SchematicDrawing
+            layout={layout}
+            names={circuit.names}
+            stemOf={circuit.stemOf}
+            values={values}
+            changed={null}
+            selected={null}
+          />
+        </svg>
+      </div>
+      <figcaption className="text-sm text-muted">{H.schematicCaption}</figcaption>
+    </figure>
+  );
+}
+
 function DiagnosticsTable({ prefix }) {
   return (
     <Grid
@@ -203,6 +237,7 @@ function Widget({ name }) {
     const times = name.slice(6).split(',').map(Number);
     return <TraceByTime times={times} />;
   }
+  if (name === 'schematic-t') return <SchematicExample />;
   return null;
 }
 

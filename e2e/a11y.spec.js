@@ -5,6 +5,11 @@ import { expect, openHash, test } from './fixtures.js';
 const PAGES = [
   ['landing', '#/', 'Try circuit t now'],
   ['simulator with results', '#/simulate?sample=t&stimulus=pdf&mode=both&run=1', 'Settled at t=5'],
+  [
+    'schematic',
+    '#/simulate?sample=t&stimulus=pdf&mode=both&run=1&tab=schematic&time=3',
+    't = 3: 3 nets change',
+  ],
   ['samples', '#/samples', 'Extra test circuits'],
   ['help', '#/help/logic', 'Logic values and truth tables'],
 ];

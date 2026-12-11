@@ -25,6 +25,7 @@ import {
   IconClose,
   IconDownload,
   IconFit,
+  IconSchematic,
   IconZoomIn,
   IconZoomOut,
 } from '../common/icons.jsx';
@@ -449,6 +450,26 @@ export default function WaveformViewer({ result, netTable }) {
                   <IconClose className="size-3" />
                 </button>
               </Chip>
+            )}
+            {cursor.pinned && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ms-auto"
+                onPress={() =>
+                  useSim.setState({
+                    tab: 'schematic',
+                    inspect: {
+                      runKey,
+                      source: 'delay',
+                      time: Math.max(0, Math.min(end, Math.round(cursor.t))),
+                      nonce: Date.now(),
+                    },
+                  })
+                }
+              >
+                <IconSchematic /> {W.showInSchematic}
+              </Button>
             )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2">

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Button, Card, Chip, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useShallow } from 'zustand/shallow';
 import { useSim } from '../../state/store.js';
 import { setPoOverride } from '../../state/actions.js';
-import { IconClose } from '../common/icons.jsx';
+import { IconClose, IconSchematic } from '../common/icons.jsx';
 import { t } from '../../i18n/en.js';
+
+const CircuitSchematicModal = lazy(() => import('../schematic/CircuitSchematicModal.jsx'));
 
 function Stat({ label, value }) {
   return (
@@ -35,6 +37,7 @@ export default function CircuitOverview() {
   );
   const [query, setQuery] = useState('');
   const [error, setError] = useState(null);
+  const [schematicOpen, setSchematicOpen] = useState(false);
   const ok = slot.status === 'valid' || slot.status === 'warnings';
   if (!ok || !slot.summary) return null;
   const s = slot.summary.stats;
@@ -58,12 +61,22 @@ export default function CircuitOverview() {
 
   return (
     <Card>
-      <Card.Header>
-        <Card.Title>{t.overview.title(slot.summary.name)}</Card.Title>
-        <Card.Description>
-          {slot.summary.dialect === 'iscas85' ? t.overview.iscas : t.overview.course}
-          {slot.origin && `${t.common.separator}${t.origin.long[slot.origin] ?? slot.origin}`}
-        </Card.Description>
+      <Card.Header className="flex-row flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Card.Title>{t.overview.title(slot.summary.name)}</Card.Title>
+          <Card.Description>
+            {slot.summary.dialect === 'iscas85' ? t.overview.iscas : t.overview.course}
+            {slot.origin && `${t.common.separator}${t.origin.long[slot.origin] ?? slot.origin}`}
+          </Card.Description>
+        </div>
+        <Button size="sm" variant="secondary" onPress={() => setSchematicOpen(true)}>
+          <IconSchematic /> {t.overview.schematic}
+        </Button>
+        {schematicOpen && (
+          <Suspense fallback={null}>
+            <CircuitSchematicModal isOpen={schematicOpen} onOpenChange={setSchematicOpen} />
+          </Suspense>
+        )}
       </Card.Header>
       <Card.Content className="gap-4">
         <dl className="grid grid-cols-3 gap-3 sm:grid-cols-6">
